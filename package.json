@@ -1,0 +1,25 @@
+{
+  "name": "simmer-recipe-box",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "biome check",
+    "format": "biome check --write",
+    "update:wikibooks-images": "rolldown scripts/update-wikibooks-images.mjs --platform node --format esm --file .cache/update-wikibooks-images.mjs && node .cache/update-wikibooks-images.mjs",
+    "update:wikibooks": "rolldown scripts/update-wikibooks.mjs --platform node --format esm --file .cache/update-wikibooks.mjs && node .cache/update-wikibooks.mjs",
+    "update:facts": "rolldown scripts/update-recipe-facts.mjs --platform node --format esm --file .cache/update-recipe-facts.mjs && node .cache/update-recipe-facts.mjs",
+    "verify": "biome check && tsc --noEmit && vitest run && vite build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15",
+    "happy-dom": "^21.0.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.3",
+    "vitest": "^5.0.3"
+  }
+}

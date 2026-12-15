@@ -1,0 +1,529 @@
+// @vitest-environment happy-dom
+/**
+ * Click-through tests: the whole app runs in a pretend browser and each test uses it the way a person would, typing,
+ * pressing buttons and reloading the page. They guard the features Kamran relies on, so a new feature that breaks one
+ * of them fails here. The recipe collections are replaced by five known recipes, so nothing goes to the internet.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { emptyData, persistData, saveRecipe } from "./domain/state";
+import type { Recipe } from "./domain/types";
+
+// Each test starts the whole app, which takes a second or more; on a busy computer that passed the usual 5-second
+// limit, so these get longer. A real hang still fails.
+vi.setConfig({ testTimeout: 20_000 });
+
+const recipes = vi.hoisted(() => {
+  const recipe = (id: number, title: string, area: string, foods: string[]) => ({
+    id: `mealdb-${id}`,
+    title,
+    servings: 4,
+    ingredients: foods.map((name) => ({ name, qty: 1, unit: "" as const, note: "" })),
+    steps: ["Cook it."],
+    source: "mealdb" as const,
+    area,
+  });
+  return [
+    recipe(1, "Chicken Curry", "Indian", ["chicken", "curry powder", "onion"]),
+    recipe(2, "Chicken Soup", "American", ["chicken", "carrot", "celery"]),
+    recipe(3, "Chicken Parmesan", "Italian", ["chicken", "parmesan", "tomato"]),
+    recipe(4, "Garlic Pasta", "Italian", ["pasta", "garlic"]),
+    recipe(5, "Chocolate Mousse", "French", ["chocolate", "cream", "sugar"]),
+  ];
+});
+
+vi.mock("./services/searchData", () => {
+  const data = {
+    mealdb: recipes,
+    wikibooks: [],
+    facts: { diets: new Map(), macros: new Map(), allergens: new Map() },
+    incomplete: false,
+    factsMissing: false,
+  };
+  return { loadSearchData: async () => data, searchData: () => data };
+});
+
+/** Ways to remove the listeners the app added, so a "reload" starts a fresh app instead of running two at once. */
+const cleanups: (() => void)[] = [];
+
+/**
+ * Records every listener the app adds to the page for as long as it runs (some are added after it starts, such as
+ * the suggestion lists'), so closing it removes them all.
+ */
+function trackListeners(target: Document | Window): void {
+  const add = target.addEventListener;
+  target.addEventListener = function (
+    this: EventTarget,
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ) {
+    cleanups.push(() => target.removeEventListener(type, listener, options));
+    add.call(this, type, listener, options);
+  } as typeof add;
+  cleanups.push(() => {
+    target.addEventListener = add;
+  });
+}
+
+function closeApp(): void {
+  // Newest first, so the original addEventListener is put back only after every listener is removed.
+  for (const cleanup of cleanups.splice(0).reverse()) cleanup();
+}
+
+/** Opens the app on a screen, as typing its address or reloading the page would. What was saved is kept. */
+async function openApp(hash: string): Promise<void> {
+  closeApp();
+  document.body.innerHTML = '<div id="app"></div>';
+  location.hash = hash;
+  vi.resetModules();
+  trackListeners(document);
+  trackListeners(window);
+  await import("./main");
+  await settle();
+}
+
+const screen = () => document.querySelector("main")?.textContent ?? "";
+
+function find<T extends HTMLElement = HTMLElement>(selector: string): T {
+  const element = document.querySelector<T>(selector);
+  if (!element) throw new Error(`Nothing on the screen matches ${selector}`);
+  return element;
+}
+
+async function click(selector: string): Promise<void> {
+  find(selector).click();
+  await settle();
+}
+
+async function type(selector: string, text: string): Promise<void> {
+  const box = find<HTMLInputElement>(selector);
+  box.focus();
+  box.value = text;
+  box.dispatchEvent(new Event("input", { bubbles: true }));
+  await settle();
+}
+
+async function submit(selector: string): Promise<void> {
+  find<HTMLFormElement>(selector).dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  await settle();
+}
+
+/** Lets the app finish what it started: redraws, address changes and searches. */
+async function settle(): Promise<void> {
+  for (let round = 0; round < 5; round++) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** The titles of the recipe cards on the screen, top to bottom. */
+const cardTitles = () =>
+  [...document.querySelectorAll("main .card h3, main .match h4")].map((h) => h.textContent?.trim());
+
+beforeEach(() => {
+  localStorage.clear();
+  // The nutrition data is not needed here; refusing it keeps the tests off the internet.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("", { status: 404 })),
+  );
+});
+
+afterEach(() => {
+  closeApp();
+  vi.unstubAllGlobals();
+});
+
+describe("What should I make tonight?", () => {
+  it("shows three ideas with a reason each at the top of For you, and Show me others brings new ones", async () => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    // The stand-in recipes are too small to be found dinners, so they're saved as the person's own.
+    persistData(
+      localStorage,
+      recipes.reduce((data, recipe) => saveRecipe(data, recipe), emptyData()),
+    );
+    await openApp("#/home");
+    await vi.waitFor(() => expect(document.querySelectorAll(".idea-card")).toHaveLength(3));
+    expect(find(".tonight").textContent).toContain("What should I make tonight?");
+    expect(document.querySelectorAll(".idea-why")).toHaveLength(3);
+    const first = [...document.querySelectorAll(".idea-title")].map((title) => title.textContent);
+    await click('[data-action="tonight-others"]');
+    const next = [...document.querySelectorAll(".idea-title")].map((title) => title.textContent);
+    expect(next.length).toBeGreaterThan(0);
+    expect(next).not.toEqual(first);
+  });
+});
+
+describe("the search in the top bar", () => {
+  it("shows every recipe with a general word when Enter is pressed without choosing a suggestion", async () => {
+    await openApp("#/home");
+    await type('.top-search input[name="query"]', "chicken");
+    await submit('[data-form="top-search"]');
+    await vi.waitFor(() => expect(cardTitles().length).toBeGreaterThan(0));
+    expect(location.hash).toBe("#/search");
+    expect(cardTitles()).toEqual(expect.arrayContaining(["Chicken Curry", "Chicken Soup", "Chicken Parmesan"]));
+    expect(cardTitles()).not.toContain("Chocolate Mousse");
+    // The words stay in the box, so the person can see what they searched for.
+    expect(find<HTMLInputElement>('.top-search input[name="query"]').value).toBe("chicken");
+  });
+});
+
+describe("the pantry", () => {
+  it("keeps a food after a reload, and See what I can make finds recipes that use it", async () => {
+    await openApp("#/pantry");
+    await type('[data-form="pantry-add"] input[name="items"]', "pasta");
+    await submit('[data-form="pantry-add"]');
+    expect(find("#pantry-list").textContent).toContain("pasta");
+
+    await openApp("#/pantry");
+    expect(find("#pantry-list").textContent).toContain("pasta");
+
+    await click('[data-action="cook-with-pantry"]');
+    await vi.waitFor(() => expect(cardTitles()).toContain("Garlic Pasta"));
+    expect(location.hash).toBe("#/search");
+    expect(cardTitles()).not.toContain("Chocolate Mousse");
+  });
+});
+
+describe("the filters", () => {
+  it("narrows the results to a chosen cuisine, says so on its line, and widens them again when it is removed", async () => {
+    await openApp("#/search");
+    await click('[data-action="toggle-filters"]');
+    await click('[data-action="toggle-filter-group"][data-filter-group="cuisine"]');
+    await vi.waitFor(() => find('[data-group="cuisine"][data-value="Italian"]'));
+    await click('[data-group="cuisine"][data-value="Italian"]');
+    await vi.waitFor(() => expect(cardTitles()).toContain("Garlic Pasta"));
+    expect([...cardTitles()].sort()).toEqual(["Chicken Parmesan", "Garlic Pasta"]);
+    expect(find('[data-filter-group="cuisine"] .filter-summary').textContent).toBe("Italian");
+
+    await click('[aria-label="Remove filter: Italian"]');
+    expect(cardTitles()).toEqual([]);
+    expect(find('[data-filter-group="cuisine"] .filter-summary').textContent).toBe("Any");
+  });
+
+  it("combines a filter with words typed in the search", async () => {
+    await openApp("#/search");
+    await type('.top-search input[name="query"]', "chicken");
+    await submit('[data-form="top-search"]');
+    await vi.waitFor(() => expect(cardTitles()).toContain("Chicken Curry"));
+    await click('[data-action="toggle-filters"]');
+    await click('[data-action="toggle-filter-group"][data-filter-group="cuisine"]');
+    await vi.waitFor(() => find('[data-group="cuisine"][data-value="Indian"]'));
+    await click('[data-group="cuisine"][data-value="Indian"]');
+    await vi.waitFor(() => expect(cardTitles()).toEqual(["Chicken Curry"]));
+  });
+});
+
+describe("favorite cuisines in the profile", () => {
+  it("finds one by typing, keeps it after a reload, and puts its recipes first in search", async () => {
+    await openApp("#/profile");
+    await type('[data-role="cuisine-find"]', "ital");
+    await click('#cuisine-results [data-value="Italian"]');
+    expect(find('[data-group="cuisine"][data-value="Italian"]').getAttribute("aria-pressed")).toBe("true");
+
+    await openApp("#/profile");
+    expect(find('[data-group="cuisine"][data-value="Italian"]').getAttribute("aria-pressed")).toBe("true");
+
+    await type('.top-search input[name="query"]', "chicken");
+    await submit('[data-form="top-search"]');
+    await vi.waitFor(() => expect(cardTitles().length).toBe(3));
+    expect(cardTitles()[0]).toBe("Chicken Parmesan");
+    expect(screen()).toContain("★ a favorite cuisine");
+  });
+});
+
+describe("a fresh device", () => {
+  it("shows a drawing, a line and a button on every screen that has nothing yet", async () => {
+    for (const hash of ["#/kitchen", "#/pantry", "#/shopping", "#/day", "#/calendar"]) {
+      await openApp(hash);
+      const empty = document.querySelectorAll("main .empty");
+      expect(empty.length, hash).toBeGreaterThan(0);
+      for (const box of empty) {
+        expect(box.querySelector(".empty-art svg"), hash).not.toBeNull();
+        expect(box.querySelector("p")?.textContent?.trim(), hash).toBeTruthy();
+      }
+      expect(document.querySelector("main .empty .btn"), hash).not.toBeNull();
+    }
+  });
+
+  it("puts the cursor in the add box when an empty Pantry's Add a food is pressed", async () => {
+    await openApp("#/pantry");
+    await click('[data-action="focus-add"]');
+    expect(document.activeElement).toBe(find('[data-form="pantry-add"] input[name="items"]'));
+  });
+});
+
+describe("the first-time tips", () => {
+  const tip = () => document.querySelector(".tip")?.textContent ?? "";
+
+  it("walks through four tips with Next and Done, and stays gone after a reload", async () => {
+    await openApp("#/home");
+    expect(tip()).toContain("Tip 1 of 4");
+    expect(tip()).toContain("Find any dish here");
+    for (const step of [2, 3, 4]) {
+      await click('.tip [data-tip="next"]');
+      expect(tip()).toContain(`Tip ${step} of 4`);
+    }
+    expect(find('.tip [data-tip="next"]').textContent).toBe("Done");
+    await click('.tip [data-tip="next"]');
+    expect(document.querySelector(".tip")).toBeNull();
+
+    await openApp("#/home");
+    expect(document.querySelector(".tip")).toBeNull();
+  });
+
+  it("stops with Skip, and Settings' Show tips again starts them from the first", async () => {
+    await openApp("#/day");
+    await click('.tip [data-tip="skip"]');
+    expect(document.querySelector(".tip")).toBeNull();
+
+    await openApp("#/settings");
+    expect(document.querySelector(".tip")).toBeNull();
+    await click('[data-action="show-tips"]');
+    expect(tip()).toContain("Tip 1 of 4");
+  });
+
+  it("doesn't start on a device that already has something saved", async () => {
+    await openApp("#/pantry");
+    await type('[data-form="pantry-add"] input[name="items"]', "pasta");
+    await submit('[data-form="pantry-add"]');
+
+    await openApp("#/home");
+    expect(document.querySelector(".tip")).toBeNull();
+  });
+});
+
+describe("Quick add on Today", () => {
+  /** A tiny food list served in place of foods.json: a banana and a coffee, per 100 g. */
+  const foods = {
+    groups: ["Fruits", "Beverages"],
+    foods: [
+      [
+        1,
+        "Bananas, raw",
+        0,
+        [89, 1.1, 22.8, 0.3, 2.6, 12.2, 1, 358, 5, 0.3, 8.7, 0],
+        [[1, 'medium (7" to 7-7/8" long)', 118]],
+      ],
+      [2, "Beverages, coffee, brewed", 1, [1, 0.1, 0, 0, 0, 0, 2, 49, 2, 0, 0, 0], [[8, "fl oz", 237]]],
+    ],
+  };
+
+  beforeEach(() => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("foods.json") ? Response.json(foods) : new Response("", { status: 404 }),
+      ),
+    );
+  });
+
+  it("finds a misspelt food, adds one medium to the day with its calories, and keeps it after a reload", async () => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    await openApp("#/day");
+    await click('[data-action="quick-open"]');
+    await type('[data-role="quick-search"]', "bananna");
+    await vi.waitFor(() => expect(find("#quick-results").textContent).toContain("Bananas, raw"));
+    expect(find("#quick-results").textContent).toContain('Showing foods for "banana"');
+
+    await click('[data-action="quick-pick"][data-food-id="1"]');
+    expect(find<HTMLInputElement>('[data-role="quick-amount"]').value).toBe("1");
+    expect(find("#quick-preview").textContent).toContain("105 kcal");
+    await submit('[data-form="quick-add"]');
+
+    expect(document.querySelector(".sheet")).toBeNull();
+    expect(find("#day-meals").textContent).toContain("Bananas, raw");
+    expect(find("#day-meals").textContent).toContain("118 g · 105 kcal");
+    expect(find(".day-totals").textContent).toContain("105");
+
+    await openApp("#/day");
+    expect(find("#day-meals").textContent).toContain("Bananas, raw");
+  });
+
+  it("won't add an amount of zero, and says why", async () => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    await openApp("#/day");
+    await click('[data-action="quick-open"]');
+    await type('[data-role="quick-search"]', "coffee");
+    await vi.waitFor(() => expect(document.querySelector('[data-food-id="2"]')).not.toBeNull());
+    await click('[data-action="quick-pick"][data-food-id="2"]');
+    await type('[data-role="quick-amount"]', "0");
+    expect(find("#quick-preview").textContent).toContain("Enter an amount above 0");
+    await submit('[data-form="quick-add"]');
+    expect(document.querySelector(".sheet")).not.toBeNull();
+    expect(find("#day-meals").textContent).not.toContain("coffee");
+  });
+});
+
+describe("my usual foods", () => {
+  const foods = {
+    groups: ["Beverages"],
+    foods: [[2, "Beverages, coffee, brewed", 0, [1, 0.1, 0, 0, 0, 0, 2, 49, 2, 0, 0, 0], [[8, "fl oz", 237]]]],
+  };
+
+  beforeEach(() => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("foods.json") ? Response.json(foods) : new Response("", { status: 404 }),
+      ),
+    );
+  });
+
+  async function quickAddCoffee(star: boolean): Promise<void> {
+    await click('[data-action="quick-open"]');
+    await type('[data-role="quick-search"]', "coffee");
+    await vi.waitFor(() => expect(document.querySelector('[data-food-id="2"]')).not.toBeNull());
+    await click('[data-action="quick-pick"][data-food-id="2"]');
+    if (star) {
+      const box = find<HTMLInputElement>('[data-role="quick-usual"]');
+      box.checked = true;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    await submit('[data-form="quick-add"]');
+  }
+
+  it("stars a coffee from What you ate, then adds it again in one tap, also after a reload", async () => {
+    await openApp("#/day");
+    await quickAddCoffee(false);
+    expect(document.querySelectorAll("#day-meals .meal-row")).toHaveLength(1);
+    expect(document.querySelector(".usual-chip")).toBeNull();
+
+    await click('[data-action="entry-star"]');
+    expect(find('[data-action="entry-star"]').getAttribute("aria-pressed")).toBe("true");
+    expect(find(".usual-chip").textContent).toContain("Coffee, brewed");
+
+    await openApp("#/day");
+    await click(".usual-chip");
+    expect(document.querySelectorAll("#day-meals .meal-row")).toHaveLength(2);
+  });
+
+  it("saves one as a usual food while adding it, and lists it at the top of Quick add", async () => {
+    await openApp("#/day");
+    await quickAddCoffee(true);
+    expect(find(".usual-chip").textContent).toContain("Coffee, brewed");
+
+    await click('[data-action="quick-open"]');
+    expect(find(".usual-section").textContent).toContain("Your usual foods");
+    await click('.usual-item [data-action="usual-add"]');
+    expect(document.querySelector(".sheet")).toBeNull();
+    expect(document.querySelectorAll("#day-meals .meal-row")).toHaveLength(2);
+  });
+});
+
+describe("eating it again", () => {
+  const foods = {
+    groups: ["Beverages"],
+    foods: [[2, "Beverages, coffee, brewed", 0, [1, 0.1, 0, 0, 0, 0, 2, 49, 2, 0, 0, 0], [[8, "fl oz", 237]]]],
+  };
+
+  beforeEach(() => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("foods.json") ? Response.json(foods) : new Response("", { status: 404 }),
+      ),
+    );
+  });
+
+  /** Goes to yesterday and quick-adds a coffee there, then comes back to today. */
+  async function coffeeYesterday(): Promise<void> {
+    await openApp("#/day");
+    await click('[data-action="day-prev"]');
+    await click('[data-action="quick-open"]');
+    await type('[data-role="quick-search"]', "coffee");
+    await vi.waitFor(() => expect(document.querySelector('[data-food-id="2"]')).not.toBeNull());
+    await click('[data-action="quick-pick"][data-food-id="2"]');
+    await submit('[data-form="quick-add"]');
+    await click('[data-action="day-today"]');
+  }
+
+  it('copies the meals of the day before with "Same as yesterday", and Undo takes them back', async () => {
+    await coffeeYesterday();
+    expect(document.querySelectorAll("#day-meals .meal-row")).toHaveLength(0);
+    await click('[data-action="day-copy"]');
+    expect(document.querySelectorAll("#day-meals .meal-row")).toHaveLength(1);
+    expect(find(".toast").textContent).toContain("Copied 1 meal from yesterday to today");
+    // Once copied, it isn't offered again.
+    expect(document.querySelector('[data-action="day-copy"]')).toBeNull();
+
+    await click("button.toast-undo");
+    expect(document.querySelectorAll("#day-meals .meal-row")).toHaveLength(0);
+    expect(document.querySelector('[data-action="day-copy"]')).not.toBeNull();
+  });
+
+  it('logs a recent meal again from Quick add with "Again"', async () => {
+    await coffeeYesterday();
+    await click('[data-action="quick-open"]');
+    expect(find(".sheet").textContent).toContain("Recent meals");
+    await click('[data-action="meal-again"]');
+    expect(document.querySelector(".sheet")).toBeNull();
+    expect(find("#day-meals").textContent).toContain("Beverages, coffee, brewed");
+  });
+});
+
+describe("leftovers", () => {
+  // Any food data will do: the recipe's nutrients only need to have loaded, not to be right.
+  const foods = {
+    groups: ["Beverages"],
+    foods: [[2, "Beverages, coffee, brewed", 0, [1, 0.1, 0, 0, 0, 0, 2, 49, 2, 0, 0, 0], [[8, "fl oz", 237]]]],
+  };
+
+  beforeEach(() => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("foods.json") ? Response.json(foods) : new Response("", { status: 404 }),
+      ),
+    );
+  });
+
+  /** Saves a 4-serving Chicken Curry, then eats 1 serving of it today from its recipe page. */
+  async function eatOneServing(): Promise<void> {
+    const curry: Recipe = {
+      id: "own-curry",
+      title: "Chicken Curry",
+      servings: 4,
+      ingredients: [{ name: "chicken", qty: 1, unit: "", note: "" }],
+      steps: ["Cook it."],
+      source: "own",
+    };
+    persistData(localStorage, saveRecipe(emptyData(), curry));
+    await openApp("#/recipe/own-curry");
+    await click('[data-action="toggle-eat"]');
+    await vi.waitFor(() => expect(document.querySelector('[data-form="log-meal"]')).not.toBeNull());
+    await submit('[data-form="log-meal"]');
+  }
+
+  it("offers to keep the 3 servings left after eating 1 of 4, and Today lists them after Yes", async () => {
+    await eatOneServing();
+    expect(find(".toast").textContent).toContain("Keep 3 servings of Chicken Curry as leftovers?");
+    await click('.toast [data-answer="yes"]');
+    expect(find(".toast").textContent).toContain("Kept 3 servings of Chicken Curry as leftovers");
+
+    await openApp("#/day");
+    expect(find("#day-leftovers").textContent).toContain("Chicken Curry");
+    expect(find("#day-leftovers").textContent).toContain("made today");
+    expect(find("#day-leftovers").textContent).toContain("3 servings left");
+
+    // Eating a serving logs it with its nutrition and leaves 2.
+    await click('[data-action="leftover-eat"]');
+    expect(document.querySelectorAll("#day-meals .meal-row")).toHaveLength(2);
+    expect(find("#day-leftovers").textContent).toContain("2 servings left");
+    expect(find(".toast").textContent).toContain("Added 1 serving of Chicken Curry to today. 2 left");
+
+    // Throwing out takes them off, and Undo puts them back.
+    await click('[data-action="leftover-toss"]');
+    expect(document.querySelector("#day-leftovers")).toBeNull();
+    await click("button.toast-undo");
+    expect(find("#day-leftovers").textContent).toContain("2 servings left");
+  });
+
+  it("keeps nothing after No", async () => {
+    await eatOneServing();
+    await click('.toast [data-answer="no"]');
+    await openApp("#/day");
+    expect(document.querySelector("#day-leftovers")).toBeNull();
+    expect(find("#day-meals").textContent).toContain("Chicken Curry");
+  });
+});

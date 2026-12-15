@@ -1,0 +1,171 @@
+import { describe, expect, it } from "vitest";
+import {
+  addToShopping,
+  missingForPlans,
+  missingForRecipe,
+  putTickedInPantry,
+  removeShoppingItem,
+  removeTicked,
+  setShoppingDone,
+  stockUp,
+  toBuyCount,
+  weekAlreadyOnList,
+} from "./shopping";
+import { emptyData } from "./state";
+import { ingredient, makeRecipe } from "./testSupport";
+import type { Recipe } from "./types";
+
+const pasta = makeRecipe("Garlic Pasta", [
+  ingredient("pasta", 200, "g"),
+  ingredient("garlic", 2, "clove"),
+  ingredient("parmesan", 30, "g"),
+  ingredient("salt", 0, "", "to taste"),
+]);
+
+describe("what a week of planned meals needs from the shop", () => {
+  const omelette = makeRecipe("Omelette", [ingredient("eggs", 2), ingredient("milk", 50, "ml")], { servings: 1 });
+  const frittata = makeRecipe("Frittata", [ingredient("eggs", 4), ingredient("spinach", 100, "g")], { servings: 2 });
+  const plan = (recipe: Recipe, date: string, servings = 1) => ({
+    id: `plan-${recipe.title}-${date}`,
+    date,
+    recipeId: recipe.id,
+    title: recipe.title,
+    servings,
+  });
+  const label = "Meals for Nov 11 – 17";
+
+  it("adds up an ingredient shared by several meals before comparing it with the pantry, so nothing is undercounted", () => {
+    // Each meal alone needs 2 eggs, and 3 are in the pantry, but the week needs 4.
+    const plans = [plan(omelette, "2026-11-11"), plan(frittata, "2026-11-12", 1)];
+    const week = missingForPlans(
+      plans,
+      [omelette, frittata],
+      { items: [{ name: "eggs", qty: 3, unit: "" }], assumeBasics: true },
+      null,
+      label,
+    );
+    expect(week.items).toContainEqual({ name: "eggs", qty: 1, unit: "", forRecipe: label });
+    expect(week.items).toContainEqual({ name: "milk", qty: 50, unit: "ml", forRecipe: label });
+    expect(week.items).toContainEqual({ name: "spinach", qty: 50, unit: "g", forRecipe: label });
+    expect(week.meals).toBe(2);
+  });
+
+  it("scales each meal to its planned servings", () => {
+    const week = missingForPlans(
+      [plan(omelette, "2026-11-11", 3)],
+      [omelette],
+      { items: [], assumeBasics: true },
+      null,
+      label,
+    );
+    expect(week.items).toContainEqual({ name: "eggs", qty: 6, unit: "", forRecipe: label });
+  });
+
+  it("leaves out, and names, a meal whose servings are not stated or whose recipe is gone, instead of guessing", () => {
+    const unknown = { ...omelette, id: "own-Unknown", title: "Mystery Stew", servingsAssumed: true };
+    const plans = [
+      plan(unknown, "2026-11-11"),
+      { ...plan(frittata, "2026-11-12"), recipeId: "own-gone", title: "Old Soup" },
+    ];
+    const week = missingForPlans(plans, [unknown, frittata], { items: [], assumeBasics: true }, null, label);
+    expect(week.items).toEqual([]);
+    expect(week.meals).toBe(0);
+    expect(week.skipped).toEqual(["Mystery Stew (servings not stated)", "Old Soup (no longer in My recipes)"]);
+  });
+
+  it("can tell that this week's meals are already on the list and not yet bought, so adding again would double them", () => {
+    const added = addToShopping(emptyData(), [{ name: "eggs", qty: 1, unit: "", forRecipe: label }]).data;
+    expect(weekAlreadyOnList(added.shopping, label)).toBe(true);
+    expect(weekAlreadyOnList(added.shopping, "Meals for Nov 18 – 24")).toBe(false);
+    const bought = setShoppingDone(added, added.shopping[0]?.id ?? "", true);
+    expect(weekAlreadyOnList(bought.shopping, label)).toBe(false);
+  });
+});
+
+describe("what a recipe needs from the shop", () => {
+  it("lists what the pantry has none of, at the recipe's amount, for that recipe", () => {
+    const items = missingForRecipe(pasta, 1, { items: [{ name: "pasta" }], assumeBasics: true }, null);
+    expect(items).toEqual([
+      { name: "garlic", qty: 2, unit: "clove", forRecipe: "Garlic Pasta" },
+      { name: "parmesan", qty: 30, unit: "g", forRecipe: "Garlic Pasta" },
+    ]);
+  });
+
+  it("asks only for the difference when the pantry has too little, and scales with the recipe", () => {
+    const pantry = {
+      items: [{ name: "pasta", qty: 150, unit: "g" as const }, { name: "garlic" }, { name: "parmesan" }],
+      assumeBasics: true,
+    };
+    expect(missingForRecipe(pasta, 1, pantry, null)).toEqual([
+      { name: "pasta", qty: 50, unit: "g", forRecipe: "Garlic Pasta" },
+    ]);
+    expect(missingForRecipe(pasta, 2, pantry, null)).toEqual([
+      { name: "pasta", qty: 250, unit: "g", forRecipe: "Garlic Pasta" },
+    ]);
+  });
+
+  it("needs nothing when the pantry has it all, and never lists to-taste items", () => {
+    const pantry = { items: [{ name: "pasta" }, { name: "garlic" }, { name: "parmesan" }], assumeBasics: false };
+    expect(missingForRecipe(pasta, 1, pantry, null)).toEqual([]);
+  });
+});
+
+describe("the shopping list", () => {
+  it("adds foods with their amounts, unticked, with the recipe they are for", () => {
+    const { data, added } = addToShopping(emptyData(), [
+      { name: "eggs", qty: 6, unit: "" },
+      { name: "milk", forRecipe: "Pancakes" },
+    ]);
+    expect(added).toBe(2);
+    expect(data.shopping.map(({ id: _id, ...item }) => item)).toEqual([
+      { name: "eggs", qty: 6, unit: "", done: false },
+      { name: "milk", done: false, forRecipe: "Pancakes" },
+    ]);
+    expect(toBuyCount(data.shopping)).toBe(2);
+  });
+
+  it("adds up a food already on the list in the same unit, instead of listing it twice", () => {
+    const first = addToShopping(emptyData(), [{ name: "Rice", qty: 200, unit: "g" }]).data;
+    const { data, updated } = addToShopping(first, [{ name: "rice", qty: 300, unit: "g" }]);
+    expect(updated).toBe(1);
+    expect(data.shopping).toHaveLength(1);
+    expect(data.shopping[0]).toMatchObject({ name: "Rice", qty: 500, unit: "g" });
+  });
+
+  it("lists a food again when the earlier one is already ticked off, and ignores blank names", () => {
+    const listed = addToShopping(emptyData(), [{ name: "bread" }]).data;
+    const ticked = setShoppingDone(listed, listed.shopping[0]?.id ?? "", true);
+    expect(addToShopping(ticked, [{ name: "bread" }, { name: "  " }]).data.shopping).toHaveLength(2);
+  });
+
+  it("ticks, unticks and removes items", () => {
+    const data = addToShopping(emptyData(), [{ name: "eggs" }, { name: "milk" }]).data;
+    const [eggs, milk] = data.shopping;
+    const ticked = setShoppingDone(data, eggs?.id ?? "", true);
+    expect(toBuyCount(ticked.shopping)).toBe(1);
+    expect(setShoppingDone(ticked, eggs?.id ?? "", false).shopping[0]?.done).toBe(false);
+    expect(removeShoppingItem(ticked, milk?.id ?? "").shopping.map((item) => item.name)).toEqual(["eggs"]);
+    expect(removeTicked(ticked).shopping.map((item) => item.name)).toEqual(["milk"]);
+  });
+});
+
+describe("putting what was bought in the pantry", () => {
+  it("adds amounts in the same unit, keeps an untracked food untracked, and adds new foods", () => {
+    const pantry = [{ name: "rice", qty: 500, unit: "g" as const }, { name: "garlic" }];
+    expect(
+      stockUp(pantry, [
+        { name: "Rice", qty: 1000, unit: "g" },
+        { name: "garlic", qty: 3, unit: "clove" },
+        { name: "eggs", qty: 6, unit: "" },
+      ]),
+    ).toEqual([{ name: "rice", qty: 1500, unit: "g" }, { name: "garlic" }, { name: "eggs", qty: 6, unit: "" }]);
+  });
+
+  it("moves only the ticked items, and takes them off the list", () => {
+    let data = addToShopping(emptyData(), [{ name: "eggs", qty: 6, unit: "" }, { name: "milk" }]).data;
+    data = setShoppingDone(data, data.shopping[0]?.id ?? "", true);
+    const after = putTickedInPantry(data);
+    expect(after.pantry.items).toEqual([{ name: "eggs", qty: 6, unit: "" }]);
+    expect(after.shopping.map((item) => item.name)).toEqual(["milk"]);
+  });
+});

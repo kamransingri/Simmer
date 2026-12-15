@@ -1,0 +1,3965 @@
+/* A warm, light palette: cream paper, tomato red, butter yellow and herb green. Every colour, size, corner and
+   shadow the screens use is a token here, so dark mode and the text-size setting change them in one place. */
+:root {
+  color-scheme: light;
+  --bg: #fbf4e6;
+  --surface: #fffdf7;
+  --surface-2: #f4e9d3;
+  --ink: #3b2b22;
+  /* Dark enough for small text on every light background (5.1:1 or more). */
+  --muted: #6e5a4b;
+  --line: #e7d8bd;
+  --hairline: #efe3cc;
+  --accent: #c4452a;
+  --accent-dark: #a43620;
+  --accent-ink: #fffdf7;
+  --accent-soft: #f8dcc9;
+  /* The top bar, and the strong colour on its cream pieces (the profile picture, the open Filters button). */
+  --top-bg: #c4452a;
+  --top-ink: #fffdf7;
+  --top-strong: #a43620;
+  --danger: #a8321f;
+  --danger-dark: #8a2817;
+  --danger-soft: #fbe7e2;
+  --good: #55702a;
+  /* Chart and nutrient colours. */
+  --kcal: #4a63b8;
+  --protein: #c4452a;
+  --carbs: #e0a02e;
+  --fat: #6f8a3a;
+  --other: #b8aa98;
+  /* The soft backgrounds behind a recipe with no photo. */
+  --tone-0: #f8dcc9;
+  --tone-1: #f6e7b4;
+  --tone-2: #dfe8c8;
+  --tone-3: #f3d6d2;
+  --tone-4: #e6dcc6;
+  /* The timer pictures in cook mode. */
+  --art-steam: #b8afa3;
+  --art-metal: #5f5e5a;
+  --art-crust: #c98a3a;
+  --art-egg: #ba7517;
+  --art-egg-dark: #854f0b;
+  /* Shadows, from a card's soft one to a dialog's. */
+  --shadow-soft: 0 1px 2px rgba(90, 55, 25, 0.05), 0 6px 18px rgba(90, 55, 25, 0.07);
+  --shadow: 0 1px 2px rgba(90, 55, 25, 0.08), 0 6px 18px rgba(90, 55, 25, 0.1);
+  --shadow-lift: 0 6px 18px rgba(90, 55, 25, 0.15);
+  --shadow-bar: 0 -2px 10px rgba(60, 35, 15, 0.08);
+  --shadow-strip: 0 -8px 12px -10px rgba(60, 35, 15, 0.25);
+  --shadow-pop: 0 8px 20px rgba(60, 35, 15, 0.3);
+  --shadow-menu: 0 10px 30px rgba(40, 25, 15, 0.35);
+  --shadow-dialog: 0 18px 48px rgba(60, 35, 15, 0.3);
+  --backdrop: rgba(40, 25, 15, 0.45);
+  /* Corners: small marks, controls, boxes, cards and pills. */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-card: 16px;
+  --radius-pill: 999px;
+  /* Spacing steps. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  /* Type scale, in rem so the text-size setting scales every screen. */
+  --text-xs: 0.75rem;
+  --text-sm: 0.85rem;
+  --text-md: 0.92rem;
+  --text-base: 1rem;
+  --text-lg: 1.1rem;
+  --text-xl: 1.25rem;
+  --text-h2: 1.4rem;
+  --text-h1: 1.7rem;
+  --text-display: 2rem;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+}
+
+/* Warm dark: deep brown and charcoal, cream text and a brighter tomato, checked for contrast (text 13:1, muted
+   6.7:1, links 5.4:1) and, for the charts, for colour-blind readers. Used when the phone is in dark mode unless
+   Settings says Light, or whenever Settings says Dark. The two blocks must stay the same. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #1f1915;
+    --surface: #2a221d;
+    --surface-2: #362c25;
+    --ink: #f3e9dc;
+    --muted: #b8a796;
+    --line: #4a3d33;
+    --hairline: #3a3029;
+    --accent: #e8775a;
+    --accent-dark: #f2937a;
+    --accent-ink: #1f1510;
+    --accent-soft: #4a2a20;
+    --top-bg: #8f3a24;
+    --top-ink: #f3e9dc;
+    --top-strong: #8f3a24;
+    --danger: #f08a73;
+    --danger-dark: #f6a490;
+    --danger-soft: #45231c;
+    --good: #a9c77a;
+    --kcal: #7088da;
+    --protein: #c94a30;
+    --carbs: #b88d30;
+    --fat: #4a7a3a;
+    --other: #6e6358;
+    --tone-0: #4a2f25;
+    --tone-1: #4a4024;
+    --tone-2: #37422a;
+    --tone-3: #4a2c2a;
+    --tone-4: #3f362b;
+    --art-steam: #8a8178;
+    --art-metal: #c9c2b8;
+    --art-crust: #d9a05a;
+    --art-egg: #e0a03a;
+    --art-egg-dark: #f0c27a;
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
+    --shadow-lift: 0 6px 18px rgba(0, 0, 0, 0.45);
+    --shadow-bar: 0 -2px 10px rgba(0, 0, 0, 0.4);
+    --shadow-strip: 0 -8px 12px -10px rgba(0, 0, 0, 0.6);
+    --shadow-pop: 0 8px 20px rgba(0, 0, 0, 0.5);
+    --shadow-menu: 0 10px 30px rgba(0, 0, 0, 0.55);
+    --shadow-dialog: 0 18px 48px rgba(0, 0, 0, 0.6);
+    --backdrop: rgba(0, 0, 0, 0.6);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1f1915;
+  --surface: #2a221d;
+  --surface-2: #362c25;
+  --ink: #f3e9dc;
+  --muted: #b8a796;
+  --line: #4a3d33;
+  --hairline: #3a3029;
+  --accent: #e8775a;
+  --accent-dark: #f2937a;
+  --accent-ink: #1f1510;
+  --accent-soft: #4a2a20;
+  --top-bg: #8f3a24;
+  --top-ink: #f3e9dc;
+  --top-strong: #8f3a24;
+  --danger: #f08a73;
+  --danger-dark: #f6a490;
+  --danger-soft: #45231c;
+  --good: #a9c77a;
+  --kcal: #7088da;
+  --protein: #c94a30;
+  --carbs: #b88d30;
+  --fat: #4a7a3a;
+  --other: #6e6358;
+  --tone-0: #4a2f25;
+  --tone-1: #4a4024;
+  --tone-2: #37422a;
+  --tone-3: #4a2c2a;
+  --tone-4: #3f362b;
+  --art-steam: #8a8178;
+  --art-metal: #c9c2b8;
+  --art-crust: #d9a05a;
+  --art-egg: #e0a03a;
+  --art-egg-dark: #f0c27a;
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
+  --shadow-lift: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --shadow-bar: 0 -2px 10px rgba(0, 0, 0, 0.4);
+  --shadow-strip: 0 -8px 12px -10px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-menu: 0 10px 30px rgba(0, 0, 0, 0.55);
+  --shadow-dialog: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --backdrop: rgba(0, 0, 0, 0.6);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: var(--text-base) / 1.55 var(--font);
+}
+h1,
+h2,
+h3,
+.brand,
+.big {
+  font-family: var(--font-display);
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  margin: 0 0 var(--space-2);
+  font-weight: 700;
+}
+h1 {
+  font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+}
+h2 {
+  font-size: var(--text-h2);
+}
+h3 {
+  font-size: var(--text-lg);
+}
+a {
+  color: var(--accent-dark);
+}
+p {
+  margin: 0 0 var(--space-2);
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid var(--carbs);
+  outline-offset: 2px;
+}
+.muted {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+small {
+  font-size: var(--text-sm);
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  /* Room for the phone's clock and notch when Simmer is opened from the home screen. */
+  padding: calc(10px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 10px
+    max(20px, env(safe-area-inset-left));
+  background: var(--top-bg);
+  color: var(--top-ink);
+  border-bottom: 4px solid var(--carbs);
+}
+.brand {
+  font-weight: 700;
+  font-size: var(--text-h1);
+  text-decoration: none;
+  color: var(--top-ink);
+  font-style: italic;
+}
+/* The whole app: the top bar across the top, the sidebar on the left, the screen beside it. */
+#app {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  grid-template-areas:
+    "top top"
+    "side main";
+  min-height: 100vh;
+}
+#app > .top {
+  grid-area: top;
+}
+#app > main {
+  grid-area: main;
+  /* Centred with auto margins, a grid item would shrink to its content; this keeps it full width up to its max. */
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* The sidebar: every screen, with the folders under "My recipes". */
+.sidebar {
+  grid-area: side;
+  position: sticky;
+  top: 66px;
+  align-self: start;
+  max-height: calc(100vh - 66px);
+  overflow-y: auto;
+  padding: 18px var(--space-3);
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  min-height: calc(100vh - 66px);
+}
+.sidebar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+.side-link:hover {
+  background: var(--surface-2);
+}
+.side-link.on {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.side-link.sub {
+  font-weight: 500;
+  padding: var(--space-2) var(--space-3) var(--space-2) 26px;
+}
+.side-link .count {
+  margin-left: auto;
+  opacity: 0.65;
+  font-size: var(--text-sm);
+}
+.side-row {
+  display: flex;
+  align-items: center;
+}
+.folder-toggle {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.folder-toggle:hover {
+  background: var(--surface-2);
+}
+.folder-toggle[aria-expanded="true"] {
+  transform: rotate(180deg);
+}
+.side-sub[hidden] {
+  display: none;
+}
+
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-5) var(--space-4) 60px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px var(--space-4);
+  min-height: 42px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--ink);
+}
+.btn:hover {
+  border-color: var(--accent);
+}
+.btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.btn.primary:hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+}
+.btn.danger {
+  color: var(--danger);
+}
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: var(--text-xl);
+}
+
+input,
+select,
+textarea {
+  padding: 9px var(--space-3);
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  width: 100%;
+}
+textarea {
+  resize: vertical;
+}
+.search-form,
+.inline-form {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0 20px;
+}
+.search-form input,
+.inline-form input {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.chips {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0;
+}
+.chip {
+  display: inline-flex;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 600;
+}
+.chip:hover {
+  border-color: var(--accent);
+}
+.chip.on {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.chip .count {
+  opacity: 0.7;
+}
+button.chip {
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+/* Search filters: the button and the chosen filters on one line, the choices in a panel below. */
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: -8px 0 var(--space-4);
+}
+.filter-bar .active-filters {
+  margin: 0;
+}
+.filter-panel[hidden] {
+  display: none;
+}
+/* Each filter group folds into one line: its name, what is chosen, and an arrow. */
+.filter-group {
+  border-bottom: 1px solid var(--hairline);
+}
+.filter-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.filter-title {
+  font-weight: 700;
+}
+.filter-summary {
+  margin-left: auto;
+  color: var(--muted);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-group.open .filter-summary {
+  color: var(--accent-dark);
+}
+.filter-group-body {
+  padding: 0 2px var(--space-3);
+}
+.filter-group .chips {
+  margin: var(--space-1) 0 var(--space-2);
+}
+/* The results button stays in reach at the bottom of the panel, above the phone's bar of places. */
+.filter-panel [data-action="show-results"] {
+  position: sticky;
+  bottom: 12px;
+  margin-top: 14px;
+  width: 100%;
+  justify-content: center;
+}
+@media (max-width: 860px) {
+  .filter-panel [data-action="show-results"] {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+.macro-menus {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-1) 14px;
+}
+.show-more {
+  text-align: center;
+  margin: var(--space-5) 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 20px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+.card:hover {
+  box-shadow: var(--shadow);
+}
+.thumb {
+  aspect-ratio: 4 / 3;
+  background: var(--surface-2);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* The picture for a recipe with no photo: an emoji for its kind of food on one of five soft colours. */
+.tile {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 3.4rem;
+  line-height: 1;
+  background: var(--surface-2);
+}
+.tile.tone-0 {
+  background: var(--tone-0);
+}
+.tile.tone-1 {
+  background: var(--tone-1);
+}
+.tile.tone-2 {
+  background: var(--tone-2);
+}
+.tile.tone-3 {
+  background: var(--tone-3);
+}
+.tile.tone-4 {
+  background: var(--tone-4);
+}
+.card-body {
+  padding: var(--space-3) 14px 14px;
+}
+.card-body h3 {
+  font-size: var(--text-lg);
+}
+
+.empty {
+  border-radius: var(--radius-card);
+  padding: 32px 20px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+/* The box's own title only, so bold words in its sentence stay in the sentence. */
+.empty > b {
+  display: block;
+  color: var(--ink);
+  font: 700 var(--text-xl) var(--font-display);
+  margin-bottom: 6px;
+}
+.empty p {
+  max-width: 44ch;
+  margin-inline: auto;
+}
+.empty-action {
+  margin-top: var(--space-4);
+}
+/* Inside a panel that has other things in it: no card of its own, and a little smaller. */
+.empty.small {
+  padding: var(--space-4) var(--space-2);
+  background: none;
+  box-shadow: none;
+}
+.empty.small .empty-title {
+  font-size: var(--text-lg);
+}
+/* The drawing above an empty screen's message: line art on a soft circle, like a recipe tile with no photo. */
+.empty-art {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto var(--space-3);
+  border-radius: 50%;
+}
+.empty.small .empty-art {
+  width: 64px;
+  height: 64px;
+}
+.empty-art svg {
+  width: 64%;
+  height: 64%;
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.empty-line {
+  stroke: var(--muted);
+}
+.empty-accent {
+  stroke: var(--accent);
+}
+.empty-art.tone-0 {
+  background: var(--tone-0);
+}
+.empty-art.tone-1 {
+  background: var(--tone-1);
+}
+.empty-art.tone-2 {
+  background: var(--tone-2);
+}
+.empty-art.tone-3 {
+  background: var(--tone-3);
+}
+.empty-art.tone-4 {
+  background: var(--tone-4);
+}
+.status {
+  padding: var(--space-3) 0;
+  color: var(--muted);
+}
+.status.error {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.back {
+  margin-bottom: var(--space-3);
+}
+.recipe-head {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) 1fr;
+  gap: var(--space-5);
+  align-items: start;
+  margin-bottom: 20px;
+}
+.recipe-head:not(:has(.hero)) {
+  grid-template-columns: 1fr;
+}
+.hero {
+  width: 100%;
+  border-radius: var(--radius-card);
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  box-shadow: var(--shadow);
+  display: block;
+}
+.hero.tile {
+  height: auto;
+  font-size: 6.5rem;
+}
+.hero-figure {
+  margin: 0;
+}
+.credit {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  line-height: 1.35;
+}
+.credit a {
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: 14px 0;
+  align-items: center;
+}
+.pop-wrap {
+  position: relative;
+}
+.pop {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  width: 280px;
+  padding: var(--space-3);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow);
+}
+.pop .inline-form {
+  margin: 10px 0 0;
+}
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 2px;
+  cursor: pointer;
+}
+.check input {
+  width: 18px;
+  min-height: 18px;
+  accent-color: var(--accent);
+}
+.servings {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+.servings input {
+  width: 80px;
+}
+.note {
+  font-size: var(--text-sm);
+  color: var(--muted);
+  margin-top: 10px;
+}
+.note.warn {
+  color: var(--danger);
+}
+.note.scaled {
+  color: var(--accent-dark);
+  font-weight: 600;
+  margin: 0 0 var(--space-2);
+}
+
+.scale-bar {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.scale-label {
+  font-weight: 700;
+}
+.scale-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.scale-custom input {
+  width: 84px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-5);
+  align-items: start;
+}
+.panel {
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-soft);
+}
+.ingredients {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.ingredients li {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px dotted var(--line);
+}
+.ingredients li:last-child {
+  border-bottom: 0;
+}
+.amount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-dark);
+}
+.skipped {
+  color: var(--danger);
+}
+.link-btn {
+  border: 0;
+  background: none;
+  padding: 2px var(--space-1);
+  color: var(--accent-dark);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+  min-height: 28px;
+}
+.food-picker {
+  grid-column: 1 / -1;
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin-top: 6px;
+}
+.food-results {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.food-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  padding: 9px var(--space-3);
+  cursor: pointer;
+}
+.food-option:hover {
+  background: var(--accent-soft);
+}
+.food-results li:last-child .food-option {
+  border-bottom: 0;
+}
+.unsure-amt {
+  border-bottom: 2px dotted var(--danger);
+  cursor: help;
+}
+mark.scaled-amt {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-weight: 700;
+  padding: 0 3px;
+  border-radius: var(--radius-xs);
+}
+.steps {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+.steps li {
+  margin-bottom: var(--space-3);
+  max-width: 70ch;
+  padding-left: var(--space-1);
+}
+.steps li::marker {
+  font: 700 var(--text-lg) var(--font-display);
+  color: var(--accent);
+}
+
+.nutrition {
+  position: sticky;
+  top: 84px;
+  background: var(--surface);
+}
+.kcal {
+  margin: 10px 0 6px;
+}
+.kcal .big {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.mbar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.mbar i {
+  display: block;
+  height: 100%;
+}
+.macros {
+  margin: 10px 0 14px;
+}
+.macro {
+  display: grid;
+  grid-template-columns: 14px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--line);
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+}
+.protein {
+  background: var(--protein);
+}
+.carbs {
+  background: var(--carbs);
+}
+.fat {
+  background: var(--fat);
+}
+.micros .micro {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 6px 0;
+  border-bottom: 1px dotted var(--line);
+  font-size: var(--text-md);
+}
+.micro .track {
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  align-self: center;
+  grid-column: 1;
+}
+.micro .track i {
+  display: block;
+  height: 100%;
+  background: var(--fat);
+}
+.micro small {
+  text-align: right;
+  color: var(--muted);
+  grid-column: 2;
+}
+.micro.chosen {
+  background: var(--accent-soft);
+  margin: 0 -8px;
+  padding: 6px var(--space-2);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+
+.adjust input[type="range"] {
+  padding: 0;
+  min-height: 32px;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+}
+.slider-scale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  margin-top: -4px;
+}
+.target {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin: var(--space-3) 0 var(--space-1);
+  font-weight: 600;
+}
+.target input {
+  width: 100px;
+}
+
+.import {
+  max-width: 760px;
+}
+.import h3 {
+  margin: 14px 0 6px;
+}
+.paste-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-bottom: var(--space-2);
+}
+.paste-form textarea,
+.paste-form input {
+  width: 100%;
+}
+.editor {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.adjust .field {
+  margin: var(--space-3) 0;
+}
+.field > span,
+.field > legend {
+  font-weight: 700;
+  padding: 0;
+}
+.ing-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: var(--space-2) 0;
+}
+.ing-row {
+  display: grid;
+  grid-template-columns: 90px 100px minmax(0, 1fr) 42px;
+  gap: 6px;
+  align-items: center;
+}
+.ing-row [data-f="note"] {
+  grid-column: 1 / 4;
+}
+.ing-row .icon-btn {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+.pantry-page {
+  max-width: 820px;
+}
+.cuisine-find {
+  margin: var(--space-1) 0 var(--space-1);
+}
+.pills {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--accent-soft);
+  border-radius: var(--radius-pill);
+  padding: 3px var(--space-1) 3px var(--space-3);
+  font-weight: 600;
+}
+.pill-btn {
+  border: 0;
+  background: none;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--accent-dark);
+  cursor: pointer;
+}
+.pill-btn:hover {
+  background: var(--surface);
+}
+.sources {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.group {
+  margin: 18px 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+.matches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.match {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 14px;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  text-decoration: none;
+  color: var(--ink);
+  box-shadow: var(--shadow-soft);
+}
+.match:hover {
+  box-shadow: var(--shadow);
+}
+.match .thumb {
+  aspect-ratio: auto;
+  height: 100%;
+  min-height: 96px;
+}
+.match-body {
+  padding: 10px var(--space-3) 10px 0;
+}
+.match-body h4 {
+  margin: 0 0 var(--space-1);
+  font: 700 var(--text-lg) var(--font-display);
+}
+.match-body p {
+  margin: 0 0 var(--space-1);
+}
+.fit {
+  font-size: var(--text-md);
+}
+.fitbar {
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  margin: var(--space-1) 0 6px;
+}
+/* biome-ignore lint/style/noDescendingSpecificity: this styles the pantry match bar, a different element from the nutrient bars above, so the two rules never apply to the same thing */
+.fitbar i {
+  display: block;
+  height: 100%;
+  background: var(--fat);
+}
+.ready {
+  color: var(--fat);
+  font-weight: 700;
+}
+.tag {
+  font: 600 var(--text-xs) var(--font);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  border-radius: var(--radius-sm);
+  padding: 1px 7px;
+  vertical-align: middle;
+}
+
+.pop-wide {
+  width: min(360px, 90vw);
+}
+.use-up {
+  list-style: none;
+  margin: var(--space-2) 0 var(--space-3);
+  padding: 0;
+}
+.use-up li {
+  padding: 5px 0;
+  border-bottom: 1px dotted var(--line);
+}
+.short {
+  color: var(--danger);
+}
+.pill-name {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+.pill-name:hover {
+  text-decoration: underline;
+}
+
+.eat-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.eat-form .btn {
+  align-self: flex-start;
+}
+
+.day-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: var(--space-5);
+  align-items: start;
+}
+.pick-list,
+.meal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pick-list {
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.pick-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+}
+.pick-row:last-child {
+  border-bottom: 0;
+}
+.pick-title {
+  min-width: 0;
+}
+.meal-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.meal-row:last-child {
+  border-bottom: 0;
+}
+.meal-main small {
+  display: block;
+}
+.note-input {
+  margin-top: 6px;
+  min-height: 36px;
+  width: 100%;
+  max-width: 360px;
+}
+.servings-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: var(--text-md);
+}
+.servings-box input {
+  width: 76px;
+}
+.log-all {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 14px;
+}
+.day-nav input {
+  width: auto;
+}
+.day-nav {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--space-3);
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  /* Centred from the middle, so it sizes to its words rather than to the half of the screen left of it. */
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  z-index: 50;
+  background: var(--ink);
+  color: var(--surface);
+  padding: 10px 18px;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  box-shadow: var(--shadow);
+}
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  cursor: pointer;
+}
+.toast[hidden] {
+  display: none;
+}
+.toast-undo {
+  flex-shrink: 0;
+  padding: 6px var(--space-3);
+  border: 1.5px solid var(--surface);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--surface);
+  font: 700 var(--text-md) var(--font);
+  cursor: pointer;
+}
+.toast-undo:hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+@media (max-width: 860px) {
+  .day-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .columns,
+  .recipe-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .nutrition {
+    position: static;
+  }
+}
+@media (max-width: 520px) {
+  /* Phone: the name and the remove button share the first line; servings and the log button share the second. */
+  .meal-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .meal-row .meal-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .meal-row .icon-btn {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .meal-row .servings-box {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .meal-row .btn {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  .match {
+    grid-template-columns: 84px minmax(0, 1fr);
+  }
+  .top {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .nav-link {
+    padding: 7px 10px;
+    font-size: var(--text-md);
+  }
+  .ingredients li {
+    grid-template-columns: 84px 1fr;
+  }
+  .tab {
+    padding: 10px 12px;
+  }
+  .ing-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 42px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .ing-row [data-f="name"],
+  .ing-row [data-f="note"] {
+    grid-column: 1 / 4;
+  }
+  .ing-row .icon-btn {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    /* biome-ignore lint/complexity/noImportantStyles: switching off all motion for people who ask for it has to beat every other rule */
+    transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: same reason as the line above */
+    animation: none !important;
+  }
+}
+
+/* The "Use my profile" switch on the search screen, and allergy warnings on recipe pages. */
+.profile-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin: -6px 0 var(--space-4);
+}
+/* With no profile it is one sentence with a link in it, which must wrap as ordinary text. */
+p.profile-bar {
+  display: block;
+}
+.allergy-alert {
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  padding: 10px 14px;
+  margin: var(--space-3) 0;
+}
+.allergy-alert ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+.allergy-alert.clear {
+  background: var(--surface-2);
+}
+
+/* Progress toward daily goals on the Today screen. */
+.goals {
+  margin: var(--space-3) 0 18px;
+}
+.goal-row {
+  margin: 10px 0;
+}
+.goal-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-md);
+}
+.goal-track {
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--line);
+  overflow: hidden;
+  margin-top: var(--space-1);
+}
+.goal-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.goal-row.over .goal-fill {
+  background: var(--danger);
+}
+
+/* The round profile picture: in the top bar's right-hand corner, and larger on the profile page. */
+.avatar-link {
+  display: inline-flex;
+  border-radius: 50%;
+  padding: 2px;
+  border: 2px solid transparent;
+}
+.avatar-link:hover,
+.avatar-link.on {
+  border-color: var(--top-ink);
+}
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--top-ink);
+  color: var(--top-strong);
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.avatar svg {
+  width: 70%;
+  height: 70%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.avatar.large {
+  width: 96px;
+  height: 96px;
+  flex-shrink: 0;
+  background: var(--surface-2);
+}
+.profile-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 18px;
+}
+@media (max-width: 860px) {
+  /* Phone and small tablet: no sidebar; the four places sit in a bar along the bottom instead. */
+  #app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "top"
+      "main";
+  }
+  .top {
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .sidebar {
+    display: none;
+  }
+  #app > main {
+    padding-bottom: 96px;
+  }
+}
+@media (max-width: 520px) {
+  /* Phone: the name gives way so the search box has room. */
+  .top .brand {
+    font-size: var(--text-h2);
+  }
+}
+
+/* Suggestions under a box while typing: a list that floats over what is below it. */
+.suggest-wrap {
+  position: relative;
+  flex: 1 1 220px;
+  display: flex;
+}
+.suggest-wrap input {
+  flex: 1;
+  width: 100%;
+}
+.suggestions {
+  color: var(--ink);
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lift);
+  max-height: 320px;
+  overflow-y: auto;
+}
+.suggestions[hidden] {
+  display: none;
+}
+.suggestions li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.suggestions li small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.suggestions li:hover,
+.suggestions li.on {
+  background: var(--surface-2);
+}
+
+/* The recipe search in the top bar, on every screen. */
+/* The search and its Filters button side by side, as one group in the middle of the top bar. */
+.top-find {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 720px;
+  margin: 0 auto;
+}
+.top-search {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.top-search .suggest-wrap {
+  min-width: 0;
+}
+.top-search input {
+  /* The top bar's text is cream; the box and its suggestions need the page's dark text to be readable. */
+  color: var(--ink);
+  border-radius: var(--radius-pill);
+  border: 0;
+  padding: 10px 46px 10px 18px;
+  min-height: 42px;
+  background: var(--surface);
+}
+.top-search-button {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--accent-dark);
+  cursor: pointer;
+}
+.top-search-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+/* The Filters button beside the search in the top bar. */
+.top-filters {
+  flex-shrink: 0;
+  min-height: 42px;
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--top-ink);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--top-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.top-filters:hover,
+.top-filters[aria-expanded="true"] {
+  background: var(--top-ink);
+  color: var(--top-strong);
+}
+@media (max-width: 520px) {
+  .top-filters {
+    padding: 0 10px;
+  }
+}
+
+/* The button at the top of the sidebar that folds it into a strip and opens it again. */
+.sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 var(--space-2) 2px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-h2);
+  cursor: pointer;
+}
+.sidebar-toggle:hover {
+  background: var(--surface-2);
+}
+@media (min-width: 861px) {
+  #app {
+    transition: grid-template-columns 0.2s;
+  }
+  /* Folded: a narrow strip with only the button, so the screen gets the room. */
+  .sidebar-collapsed #app {
+    grid-template-columns: 60px minmax(0, 1fr);
+  }
+  .sidebar-collapsed .sidebar {
+    padding: 14px 8px;
+    overflow: hidden;
+  }
+  .sidebar-collapsed #sidebar-links {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  /* On phones the four places are in the bottom bar, so there is no sidebar to fold. */
+  .sidebar-toggle {
+    display: none;
+  }
+}
+
+/* A button that looks like a link, such as the recipe page's Back. */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-dark);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.link-button:hover {
+  text-decoration: underline;
+}
+
+/* An empty state inside a card is only its words, so there is never a box inside a box. */
+.panel .empty,
+.fit-box .empty {
+  padding: var(--space-2) 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+/* The For you screen: a few rows of recipes that scroll sideways, each with its reason and "See all". */
+.shelf {
+  margin: 22px 0 var(--space-2);
+}
+.shelf-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: 10px;
+}
+.shelf-head h2 {
+  margin: 0 0 2px;
+  font-size: var(--text-xl);
+}
+.shelf-head p {
+  margin: 0;
+}
+.shelf-head .btn {
+  flex-shrink: 0;
+}
+.shelf-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(190px, 220px);
+  gap: 14px;
+  overflow-x: auto;
+  padding: 2px 2px var(--space-3);
+  scroll-snap-type: x mandatory;
+}
+.shelf-row .card {
+  scroll-snap-align: start;
+}
+.back-to-shelves {
+  margin: var(--space-2) 0 14px;
+}
+
+/* Dragging a recipe onto a folder in My recipes. */
+.drag-item {
+  display: flex;
+}
+.drag-item .card {
+  flex: 1;
+  /* A long press picks the recipe up instead of opening the phone's link menu or dragging the link. */
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+}
+.drag-item.dragging {
+  opacity: 0.35;
+}
+.dragging-recipe,
+.dragging-recipe * {
+  cursor: grabbing;
+  user-select: none;
+}
+.drag-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  max-width: 220px;
+  padding: var(--space-2) 14px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+  box-shadow: var(--shadow-pop);
+  pointer-events: none;
+}
+.drop-target {
+  outline: 3px dashed var(--accent);
+  outline-offset: 3px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  transform: scale(1.06);
+}
+
+/* The phone's bar of the five places: For you, Recipes, Pantry, Today, Me. Hidden on wide screens, which have the sidebar. */
+.bottom-bar {
+  display: none;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  box-shadow: var(--shadow-bar);
+}
+.place {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  border-radius: var(--radius-md);
+  color: var(--muted);
+  text-decoration: none;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.place svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.place.on {
+  /* The deeper tomato keeps the small label readable on the tinted background. */
+  color: var(--accent-dark);
+  background: var(--surface-2);
+}
+/* The reminder on the Today tab: meals are planned for today. */
+.place-dot {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 9px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 860px) {
+  .bottom-bar {
+    display: grid;
+  }
+}
+
+/* My recipes: the title with + New recipe beside it, then the folders and recipes. */
+.kitchen-recipes {
+  margin-top: 20px;
+}
+.kitchen-recipes h2 {
+  margin-top: 0;
+}
+
+/* "Your folders" on My recipes: All recipes and each folder as a tile with its name and recipe count. */
+.kitchen-folders {
+  margin-top: 18px;
+}
+.kitchen-folders h2 {
+  margin: 0 0 10px;
+}
+.folder-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  margin-bottom: var(--space-3);
+}
+.folder-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+}
+.folder-tile svg {
+  grid-row: span 2;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.folder-tile b {
+  overflow-wrap: anywhere;
+}
+.folder-tile .muted {
+  font-size: var(--text-sm);
+}
+.folder-tile:hover {
+  border-color: var(--accent);
+}
+.folder-tile.on {
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+/* "In your folders: Dinners" under a recipe's buttons. */
+.in-folders {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: -6px 0 14px;
+  color: var(--muted);
+}
+.in-folders svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.in-folders a {
+  font-weight: 700;
+}
+a.toast-undo {
+  text-decoration: none;
+}
+
+/* The recipe page's four labelled buttons: I ate this, Save, Folder and More. Their pop-ups open under the whole row. */
+/* The recipe's details and its heart with everyone's likes, under the title. */
+.recipe-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: var(--space-1) 0 0;
+}
+.like-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 12px 4px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 var(--text-sm) var(--font);
+  cursor: pointer;
+}
+.like-heart {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.like-button.on {
+  border-color: var(--accent);
+  color: var(--accent-dark);
+}
+.like-button.on .like-heart {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.recipe-actions {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-1);
+  max-width: 400px;
+  margin: var(--space-4) 0;
+}
+.recipe-actions .pop-wrap {
+  position: static;
+  display: flex;
+}
+.recipe-actions .pop {
+  left: 0;
+  width: min(360px, 100%);
+}
+.action {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: var(--space-1) 2px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 var(--text-sm) var(--font);
+  cursor: pointer;
+}
+.action-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+.action-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.action-icon .dot {
+  fill: currentColor;
+}
+.action:hover .action-icon,
+.action[aria-expanded="true"] .action-icon {
+  border-color: var(--accent);
+  background: var(--surface-2);
+}
+.action.main .action-icon {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.action.on {
+  color: var(--accent-dark);
+}
+.action.on .action-icon {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.action.on .action-icon svg {
+  fill: currentColor;
+}
+.more-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+}
+.menu-item {
+  display: block;
+  padding: 11px var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.menu-item:hover {
+  background: var(--surface-2);
+}
+.more-menu .note {
+  margin: 6px var(--space-3);
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.panel-head h2 {
+  margin: 0;
+}
+.about-recipe h2 {
+  font-size: var(--text-lg);
+}
+@media (max-width: 860px) {
+  /* Pop-up messages sit just above the bottom bar instead of covering it. */
+  .toast {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Adding a food: the food, then an optional amount and its unit, each in its own box. */
+.pantry-add-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px auto;
+  gap: 10px;
+  align-items: end;
+}
+.pantry-add-form .suggest-wrap {
+  flex: none;
+}
+.pantry-add-form .btn {
+  min-height: 44px;
+}
+@media (max-width: 560px) {
+  .pantry-add-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  }
+  .pantry-add-form .add-food {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The pantry list: foods as rows in groups by kind that fold up. */
+.pantry-find {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+.pantry-kind h3 {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-base);
+}
+.kind-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 10px var(--space-1);
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: var(--ink);
+  font: 700 var(--text-base) var(--font);
+  text-align: left;
+  cursor: pointer;
+}
+.kind-head .chevron {
+  width: 1em;
+  color: var(--muted);
+}
+.pantry-rows {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}
+.pantry-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px var(--space-1) 6px 28px;
+  border-bottom: 1px solid var(--hairline);
+}
+.pantry-name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pantry-amount {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pantry-row .icon-btn {
+  width: 36px;
+  height: 36px;
+  font-size: var(--text-base);
+  color: var(--muted);
+}
+.pantry-row .icon-btn:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.pantry-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+}
+.pantry-edit input {
+  width: 100px;
+}
+
+/* A message right under the form it answers: what was just done, or why it could not be. */
+.notice {
+  margin: var(--space-2) 0 var(--space-3);
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
+.notice.ok {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.notice.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+/* The folder just made glows for a moment, so the eye finds it among the others. */
+.chip.just-made,
+.folder-tile.just-made {
+  border-color: var(--accent);
+  animation: just-made 2.4s ease-out;
+}
+@keyframes just-made {
+  0%,
+  40% {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip.just-made,
+  .folder-tile.just-made {
+    animation: none;
+    background: var(--accent-soft);
+  }
+}
+
+/* A recipe that doesn't state its servings asks for them as a question, not an error. */
+.servings-ask {
+  margin: 0 0 14px;
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.servings-ask label {
+  display: block;
+  font-weight: 600;
+}
+.servings-ask-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  font-weight: 600;
+}
+.servings-ask-row input {
+  width: 90px;
+}
+.servings-ask .muted {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+}
+/* What the big calorie number covers: "for the whole recipe" or "per serving". */
+.kcal-for {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* Today: one page. On a wide screen the day's nutrients sit on the right beside its goals, meals and last 7 days. */
+.today-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-template-areas:
+    "goals totals"
+    "meals totals"
+    "leftovers totals"
+    "week totals";
+  grid-template-rows: auto auto auto 1fr;
+  gap: 0 var(--space-5);
+  align-items: start;
+}
+.today-grid .day-goals {
+  grid-area: goals;
+}
+.today-grid .day-meals {
+  grid-area: meals;
+}
+.today-grid .day-totals {
+  grid-area: totals;
+}
+.today-grid .day-week {
+  grid-area: week;
+}
+.today-grid .day-leftovers {
+  grid-area: leftovers;
+}
+.day-goals .goals h3 {
+  margin-top: 0;
+}
+.day-goals .note {
+  margin: 0;
+}
+.plan-section {
+  margin-top: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--line);
+}
+.plan-section > .muted {
+  margin-top: 0;
+}
+@media (max-width: 860px) {
+  .today-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "goals"
+      "meals"
+      "leftovers"
+      "totals"
+      "week";
+    grid-template-rows: none;
+  }
+}
+
+/* The Calendar tab: the month on the left and the day tapped on the right; stacked on a phone. */
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 var(--space-5);
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .cal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.cal-head h2 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-xl);
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.cal-weekday {
+  padding-bottom: var(--space-1);
+  text-align: center;
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--muted);
+}
+.cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 3px;
+  min-height: 48px;
+  padding: 6px 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cal-day:hover {
+  background: var(--surface-2);
+}
+.cal-day.out,
+.cal-day.past {
+  color: var(--muted);
+}
+.cal-day.out {
+  opacity: 0.55;
+}
+/* Today is ringed; the day tapped is filled. */
+.cal-day.today {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  font-weight: 700;
+}
+.cal-day.on {
+  background: var(--ink);
+  color: var(--surface);
+}
+.cal-dots {
+  display: flex;
+  gap: 3px;
+}
+.cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.cal-day.on .cal-dot {
+  background: var(--surface);
+}
+.cal-add {
+  margin-top: var(--space-4);
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+.cal-add-title {
+  margin: 0 0 10px;
+}
+.cal-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: 10px;
+}
+
+/* The week as a list: a row per day, its name on top and its planned recipes under it. */
+.cal-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.cal-week-day {
+  padding: var(--space-2) 0 10px;
+  border-bottom: 1px solid var(--hairline);
+}
+.cal-week-day:last-child {
+  border-bottom: 0;
+}
+.cal-week-name {
+  display: block;
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  margin: 0 -8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cal-week-name:hover {
+  background: var(--surface-2);
+}
+.cal-week-day.today .cal-week-title {
+  color: var(--accent);
+}
+.cal-week-day.on .cal-week-name {
+  background: var(--surface-2);
+}
+.cal-week-meals {
+  list-style: none;
+  margin: 2px 0 0;
+  padding: 0;
+}
+.cal-week-meals li {
+  padding: 2px 0;
+}
+.cal-week-none {
+  margin: 2px 0 0;
+  font-size: var(--text-md);
+}
+
+/* "Suggest goals for me" on the profile: the aim, body and activity, then the goals they come to. */
+.goal-helper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: var(--space-1) 0 18px;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+}
+/* "How fast" is hidden while keeping weight; its flex layout would otherwise show it anyway. */
+.goal-helper .field[hidden] {
+  display: none;
+}
+.goal-helper legend {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+/* Radio buttons drawn as chips: the circle is hidden and the picked chip is filled. */
+.radio-chip {
+  position: relative;
+  cursor: pointer;
+}
+.radio-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.radio-chip:has(input:checked) {
+  background: var(--ink);
+  color: var(--surface);
+  border-color: var(--ink);
+}
+.radio-chip:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.body-sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+}
+.unit-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.unit-box input {
+  width: 100%;
+  min-width: 0;
+  max-width: 96px;
+}
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.choice-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--space-2) 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.choice-card:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--surface-2);
+}
+.choice-card input {
+  flex-shrink: 0;
+  width: 18px;
+  min-height: 18px;
+  margin: 3px 0 0;
+  padding: 0;
+  accent-color: var(--ink);
+}
+.choice-card span {
+  display: flex;
+  flex-direction: column;
+}
+.goal-result {
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.goal-numbers {
+  margin: 0 0 6px;
+  font-size: var(--text-lg);
+}
+
+/* Settings' text sizes: three cards side by side, each showing "Aa" at its size. */
+.size-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.size-card {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+.size-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.size-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.size-sample {
+  font-family: var(--font-display);
+  line-height: 1.1;
+}
+
+/* Settings' "Your data": when the last backup was made, and deleting set apart below a hairline. */
+.backup-when {
+  margin: var(--space-1) 0 var(--space-3);
+}
+.danger-zone {
+  margin-top: var(--space-4);
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+
+/* A planned meal on the Calendar or on Today: the recipe and when, then what can be done with it. */
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: 10px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.plan-row:last-child {
+  border-bottom: 0;
+}
+.plan-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Today's last 7 days: calories split by source (or one nutrient's bars), the goal as a dashed line, and a tap on
+   a day opens it. Bars stay thin with rounded tops, gridlines are hairlines, and text never wears a bar's colour. */
+.week-choices {
+  margin-bottom: 14px;
+  gap: 5px;
+}
+/* Small enough that all five fit on one line on a phone. */
+.week-choices .chip {
+  padding: 5px 10px;
+  font-size: var(--text-sm);
+}
+.week-chart {
+  --bar: var(--kcal);
+  --plot-height: 150px;
+  margin: 0;
+}
+.week-protein {
+  --bar: var(--protein);
+}
+.week-carbs {
+  --bar: var(--carbs);
+}
+.week-fat {
+  --bar: var(--fat);
+}
+.week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin-bottom: 10px;
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+.week-head b {
+  color: var(--ink);
+}
+/* Every screen's header: an optional way back, the title with the main action beside it, and what the screen is
+   for. On a phone the action sits under the title at full width, where a thumb reaches it. */
+.page-head {
+  margin-bottom: var(--space-4);
+}
+.page-back {
+  display: inline-block;
+  margin-bottom: var(--space-2);
+}
+.page-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+.page-title-row h1 {
+  margin: 0;
+}
+.page-sub {
+  margin: 6px 0 0;
+  max-width: 62ch;
+}
+@media (max-width: 560px) {
+  .page-action {
+    flex: 1 0 100%;
+  }
+  .page-action > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+.week-goal-key {
+  white-space: nowrap;
+}
+.week-dash {
+  display: inline-block;
+  width: 16px;
+  margin: 0 5px 3px 0;
+  vertical-align: middle;
+  border-top: 2px dashed var(--ink);
+}
+.week-plot {
+  position: relative;
+  /* Room on the left for the ticks. */
+  padding-left: 34px;
+}
+.week-grid {
+  position: absolute;
+  inset: 0 0 auto 34px;
+  height: var(--plot-height);
+  pointer-events: none;
+}
+.week-grid > span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--hairline);
+}
+.week-tick {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: -0.6em;
+  font: normal 0.75rem / 1.2 var(--font);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.week-grid > .week-goal {
+  z-index: 1;
+  border-top: 2px dashed var(--ink);
+  opacity: 0.7;
+}
+.week-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.week-day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.week-slot {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  height: var(--plot-height);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+.week-bar {
+  width: min(24px, 62%);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  background: var(--bar);
+}
+/* Calories split by source: protein at the bottom, then carbs, fat and other, with a 2px gap of the card between. */
+.week-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+  width: min(24px, 62%);
+  border-radius: var(--radius-xs) var(--radius-xs) 0 0;
+  overflow: hidden;
+}
+.week-stack > span {
+  flex-basis: 0;
+  min-height: 1px;
+}
+.week-fill-protein {
+  background: var(--protein);
+}
+.week-fill-carbs {
+  background: var(--carbs);
+}
+.week-fill-fat {
+  background: var(--fat);
+}
+.week-fill-other {
+  background: var(--other);
+}
+/* The colour keys: each names its part and turns it on or off; a part turned off keeps only an outline. */
+.week-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) 6px;
+  margin: -4px 0 10px;
+}
+.week-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 2px var(--space-2) 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+button.week-key {
+  cursor: pointer;
+}
+button.week-key:hover {
+  background: var(--surface-2);
+}
+.week-key.on {
+  color: var(--ink);
+}
+.week-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-xs);
+}
+.week-key:not(.on, .other) .week-swatch {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+.week-value {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 3px;
+  padding: 0 3px;
+  border-radius: var(--radius-xs);
+  /* Readable where the goal line passes behind it. */
+  background: var(--surface);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  color: var(--ink);
+}
+.week-label {
+  padding: 6px 0 2px;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.week-day.on .week-label {
+  color: var(--ink);
+  font-weight: 700;
+}
+.week-day.on .week-label::after {
+  content: "";
+  display: block;
+  height: 2px;
+  margin-top: 2px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.week-day:hover .week-slot,
+.week-day:focus-visible .week-slot {
+  background: var(--surface-2);
+}
+.week-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.week-tip {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 220px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--surface);
+  font-size: var(--text-sm);
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: var(--shadow-soft);
+}
+.week-tip b {
+  display: block;
+}
+/* A row per part in the tooltip, keyed by a short stroke of its colour. */
+.week-tip-row,
+.week-tip-day {
+  display: block;
+  white-space: nowrap;
+}
+.week-tip-day {
+  opacity: 0.8;
+}
+.week-line {
+  display: inline-block;
+  width: 10px;
+  height: 3px;
+  margin: 0 6px 3px 0;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.week-day:hover .week-tip,
+.week-day:focus-visible .week-tip {
+  display: block;
+}
+/* The first and last days' tips stay inside the card. */
+.week-bars li:first-child .week-tip {
+  left: 0;
+  transform: none;
+}
+.week-bars li:last-child .week-tip {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.week-hint {
+  margin: 10px 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+/* At larger text sizes the table can be wider than its card, so it scrolls inside it. */
+.week-table {
+  overflow-x: auto;
+}
+.week-table summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.week-table table {
+  width: 100%;
+  margin-top: var(--space-2);
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.week-table th,
+.week-table td {
+  padding: 5px var(--space-1);
+  border-bottom: 1px solid var(--hairline);
+  text-align: right;
+}
+.week-table th:first-child {
+  text-align: left;
+}
+.week-unit {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* "How this fits you" on a recipe: each part of the profile against the recipe, with its reason. */
+.fit-box {
+  margin: var(--space-1) 0 var(--space-4);
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.fit-box h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+.fit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.fit {
+  display: flex;
+  gap: 10px;
+  padding: 5px 0;
+  line-height: 1.4;
+}
+.fit-mark {
+  flex: 0 0 1.2em;
+  font-weight: 700;
+  text-align: center;
+  color: var(--muted);
+}
+.fit.yes .fit-mark {
+  color: var(--good);
+}
+.fit.no .fit-mark {
+  color: var(--danger);
+}
+.fit.unsure .fit-mark {
+  color: var(--accent-dark);
+}
+.fit-box .allergy-alert {
+  margin: 10px 0 0;
+}
+.fit-box > .note {
+  margin: var(--space-2) 0 0;
+}
+
+/* The app's own "are you sure" box: the question, what will happen, Cancel and a red button named for the action.
+   In the middle of a wide screen; on a phone it rises from the bottom, where a thumb is. */
+.confirm-box {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-dialog);
+}
+.confirm-box::backdrop {
+  background: var(--backdrop);
+}
+.confirm-inner {
+  padding: 22px 22px 18px;
+}
+.confirm-inner h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+}
+.confirm-inner p {
+  margin: 0 0 20px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.btn.danger-solid {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--accent-ink);
+}
+.btn.danger-solid:hover {
+  background: var(--danger-dark);
+  border-color: var(--danger-dark);
+}
+@media (max-width: 560px) {
+  .confirm-box {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+  }
+  .confirm-inner {
+    padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  }
+  .confirm-actions .btn {
+    flex: 1;
+    justify-content: center;
+    min-height: 48px;
+  }
+}
+.kitchen-recipes .panel-head {
+  margin-top: var(--space-2);
+}
+
+/* Cook mode: one step at a time in large text, timers, and big Back and Next buttons in thumb reach. */
+.cook-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.cook-title {
+  margin: var(--space-1) 0 2px;
+  font-size: var(--text-h2);
+}
+.cook-count {
+  margin: 0 0 6px;
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+.cook-progress {
+  height: 8px;
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+.cook-progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.cook-timers {
+  margin-bottom: 14px;
+}
+.cook-timers h2,
+.cook-ingredients h2 {
+  margin: 0 0 6px;
+  font-size: var(--text-base);
+}
+.cook-timers ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cook-timer {
+  display: flex;
+  gap: 6px;
+}
+.cook-timer-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--shadow-soft);
+}
+.cook-timer-name b,
+.strip-time {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+.cook-timer.done .cook-timer-name {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.cook-step {
+  margin-bottom: 14px;
+  padding: 18px;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+.cook-text {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-h2);
+  line-height: 1.55;
+}
+.cook-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--space-3);
+  margin-top: var(--space-3);
+}
+.cook-offer .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.btn.big {
+  min-height: 52px;
+  padding: 10px 22px;
+  font-size: var(--text-base);
+}
+.cook-ingredients ul {
+  margin: 0 0 var(--space-3);
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.cook-nav {
+  position: sticky;
+  bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 10px 0;
+  /* The page colour behind the buttons, so the step scrolling under them doesn't show through. */
+  background: var(--bg);
+  box-shadow: var(--shadow-strip);
+}
+.cook-nav .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* The strip on other screens while cooking: which recipe, which step, the next timer, and a tap to go back. */
+.cooking-strip {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 10px 18px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-dark);
+  color: var(--accent-ink);
+  text-decoration: none;
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+}
+.strip-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  min-width: 0;
+}
+.strip-line {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip-go {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+body:has(.cooking-strip) .toast {
+  bottom: 84px;
+}
+
+/* A timer that has ended: which step it was for, and a way there. It stays until it is dismissed. */
+.timer-alerts {
+  position: fixed;
+  z-index: 60;
+  top: 12px;
+  left: 50%;
+  display: grid;
+  gap: var(--space-2);
+  width: min(440px, calc(100vw - 24px));
+  transform: translateX(-50%);
+}
+.timer-alerts:empty {
+  display: none;
+}
+.timer-alert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) 14px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--surface);
+  box-shadow: var(--shadow-menu);
+}
+.timer-alert-text {
+  flex-basis: 100%;
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 700;
+}
+.timer-alert .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+@media (max-width: 860px) {
+  .cook-nav {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .cooking-strip {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+    width: calc(100vw - 16px);
+    max-width: none;
+    padding: 8px 14px;
+    border-radius: var(--radius-md);
+  }
+  .cooking-strip .strip-text {
+    flex: 1;
+    flex-direction: column;
+  }
+  .strip-go {
+    font-size: var(--text-h1);
+    line-height: 1;
+  }
+  .strip-go-words {
+    display: none;
+  }
+  body:has(.cooking-strip) .toast {
+    bottom: calc(136px + env(safe-area-inset-bottom));
+  }
+  #app:has(.cooking-strip) > main {
+    padding-bottom: 150px;
+  }
+}
+
+/* Timer pictures: a pot of soup, a pie or an egg timer, emptying as --left goes from 1 to 0. */
+.timer-art {
+  --left: 1;
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.timer-art.large {
+  width: 120px;
+  height: 120px;
+}
+.timer-art.small {
+  width: 40px;
+  height: 40px;
+}
+.timer-art.tiny {
+  width: 28px;
+  height: 28px;
+}
+.art-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.art-steam {
+  fill: none;
+  stroke: var(--art-steam);
+  stroke-width: 3;
+  stroke-linecap: round;
+  animation: art-steam 2.4s ease-in-out infinite;
+}
+.art-pot,
+.art-egg {
+  fill: var(--surface);
+}
+.art-pot-outline {
+  fill: none;
+  stroke: var(--art-metal);
+  stroke-width: 4;
+}
+.art-pot-rim,
+.art-pot-handle {
+  fill: var(--art-metal);
+}
+.art-soup {
+  fill: var(--accent);
+  transform: translateY(calc((1 - var(--left)) * 52px));
+  transition: transform 1s linear;
+}
+.art-plate {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 3;
+}
+.art-pie-filling {
+  fill: none;
+  stroke: var(--carbs);
+  stroke-width: 40;
+  stroke-dasharray: calc(var(--left) * 100) 100;
+  transition: stroke-dasharray 1s linear;
+}
+.art-pie-crust {
+  fill: none;
+  stroke: var(--art-crust);
+  stroke-width: 5;
+  stroke-linecap: round;
+  /* The crust goes round only what is left of the pie. */
+  stroke-dasharray: calc(var(--left) * 100) 100;
+  transition: stroke-dasharray 1s linear;
+}
+.art-crumbs {
+  display: none;
+  fill: var(--art-crust);
+}
+.art-egg {
+  stroke: var(--art-egg);
+  stroke-width: 3;
+}
+.art-egg-knob {
+  fill: var(--art-egg);
+}
+.art-egg-ticks {
+  stroke: var(--art-egg-dark);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.art-egg-hand {
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  transform: rotate(calc(var(--left) * 330deg));
+  transform-origin: 50px 54px;
+  transition: transform 1s linear;
+}
+.art-egg-pin {
+  fill: var(--accent);
+}
+.timer-art.done .art-steam {
+  display: none;
+}
+.timer-art.done .art-crumbs {
+  display: inline;
+}
+.timer-art.done {
+  animation: art-done 1s ease-in-out infinite;
+}
+@keyframes art-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+@keyframes art-done {
+  50% {
+    transform: scale(1.08);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-steam,
+  .timer-art.done {
+    animation: none;
+  }
+}
+
+/* The big picture beside a running timer in its step, and the choice of look. */
+.timer-big {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.timer-big p {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.timer-big-time {
+  font-size: var(--text-display);
+  font-variant-numeric: tabular-nums;
+}
+.timer-style {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--space-3);
+  font-size: var(--text-md);
+}
+.style-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--space-1) 10px var(--space-1) 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.style-choice.on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+.cook-timer-name .timer-art {
+  margin-right: var(--space-1);
+}
+/* On the dark strip the tiny picture sits on a cream disc, so it stays easy to make out. */
+.cooking-strip .timer-art {
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+/* Me: adding Simmer to the home screen. */
+.install-steps {
+  margin: var(--space-2) 0 0;
+  padding-left: 22px;
+  line-height: 1.7;
+}
+
+/* The shopping list: the way in from the Pantry, big tick boxes, and ticked items waiting in the basket. */
+.shop-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 18px;
+  padding: 14px var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+}
+.shop-card:hover {
+  border-color: var(--accent);
+}
+.shop-card > span:nth-child(2) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.shop-card-icon {
+  font-size: var(--text-h1);
+}
+.shop-card-go {
+  color: var(--muted);
+  font-size: var(--text-h1);
+}
+.shop-kind {
+  margin: 14px 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+.shop-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.shop-row {
+  /* The tick box and name, with what recipe it is for under them, and the remove button beside both. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.shop-row .icon-btn {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.shop-check {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  cursor: pointer;
+}
+.shop-check input {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+.shop-row.done .shop-name {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.shop-for {
+  grid-column: 1;
+  margin: -8px 0 2px 36px;
+  font-size: var(--text-sm);
+}
+.shop-row .icon-btn {
+  width: 36px;
+  height: 36px;
+  font-size: var(--text-base);
+  justify-self: end;
+}
+.shop-add {
+  margin: 0 0 var(--space-3);
+}
+.shop-have-all {
+  color: var(--good);
+}
+
+/* A first-time tip: a small card beside the spot it explains, with an arrow pointing at it, above the bars. */
+.tip {
+  position: fixed;
+  z-index: 45;
+  width: min(300px, calc(100vw - 24px));
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-pop);
+}
+.tip-arrow {
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  width: 14px;
+  height: 14px;
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  transform: translateX(-50%) rotate(45deg);
+}
+.tip[data-side="below"] .tip-arrow {
+  top: -9px;
+  border-right: none;
+  border-bottom: none;
+}
+.tip[data-side="above"] .tip-arrow {
+  bottom: -9px;
+  border-left: none;
+  border-top: none;
+}
+.tip[data-side="none"] .tip-arrow {
+  display: none;
+}
+.tip-step {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.tip-title {
+  display: block;
+  font: 700 var(--text-lg) var(--font-display);
+}
+.tip-text {
+  margin: 4px 0 var(--space-3);
+}
+.tip-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+}
+/* The spot the tip is about, ringed so it stands out. */
+.tip-target {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+/* A sheet over the screen: from the bottom on a phone, a panel in the middle on a laptop. Quick add uses it. */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: var(--backdrop);
+}
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  max-height: 88vh;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--surface);
+  box-shadow: var(--shadow-dialog);
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  border-bottom: 1px solid var(--hairline);
+}
+.sheet-head h2 {
+  margin: 0;
+}
+.sheet-body {
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+@media (min-width: 861px) {
+  .sheet {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 8vh;
+    width: min(560px, 92vw);
+    max-height: 84vh;
+    transform: translateX(-50%);
+    border-radius: var(--radius-card);
+  }
+}
+
+/* Quick add's foods: a tap-sized row with the food's picture, name, usual portion and calories, and a macro bar. */
+.quick-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+}
+.quick-food {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.quick-food:hover,
+.quick-food:focus-visible {
+  background: var(--surface-2);
+}
+.quick-food-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.quick-tile,
+.meal-food-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  font-size: 1.4rem;
+}
+.quick-picked-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
+}
+.quick-picked-title {
+  margin: 0;
+}
+.quick-amount-row {
+  display: grid;
+  grid-template-columns: minmax(84px, 1fr) minmax(0, 2.4fr);
+  gap: var(--space-3);
+}
+.quick-adds {
+  margin: var(--space-3) 0 6px;
+}
+.quick-submit {
+  width: 100%;
+  justify-content: center;
+  margin-top: var(--space-4);
+}
+
+/* Calories from protein, carbs and fat as one thin bar, split by the macro colours with a gap between. */
+.macro-bar {
+  display: flex;
+  gap: 2px;
+  width: 100%;
+  max-width: 220px;
+  height: 6px;
+}
+.macro-bar span {
+  min-width: 4px;
+  border-radius: var(--radius-pill);
+}
+.macro-protein {
+  background: var(--protein);
+}
+.macro-carbs {
+  background: var(--carbs);
+}
+.macro-fat {
+  background: var(--fat);
+}
+
+/* The star that saves a quick-added food as a usual one: hollow until it is saved, then filled in tomato. */
+.star-btn {
+  color: var(--muted);
+}
+.star-btn.on {
+  color: var(--accent-dark);
+  border-color: var(--accent);
+}
+
+/* A single food on Today: its picture first, then its name and amount; no servings box. */
+.meal-row.food-row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.meal-row.food-row .meal-food-icon {
+  grid-column: 1;
+  grid-row: 1;
+}
+.meal-row.food-row .meal-main {
+  grid-column: 2;
+  grid-row: 1;
+}
+.meal-row.food-row .star-btn {
+  grid-column: 3;
+  grid-row: 1;
+}
+.meal-row.food-row .icon-btn:not(.star-btn) {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+/* The usual foods as chips under What you ate, each adding itself in one tap. */
+.usual-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+.usual-chips-label {
+  color: var(--muted);
+  font-size: var(--text-md);
+}
+.usual-amount {
+  color: var(--muted);
+}
+
+/* The usual foods at the top of Quick add: the food, then Add and the star to remove it. */
+.usual-section {
+  margin: var(--space-4) 0 var(--space-3);
+}
+.usual-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+.usual-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2);
+}
+
+/* "Same as yesterday" under What you ate: the button, then how many meals and calories it copies. */
+.day-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+/* A recent meal in Quick add has one button, Again, so it needs no column for a star. */
+.usual-item.recent-item {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/* The question in a message ("Keep 3 servings as leftovers?"): Yes is filled, No is outlined. */
+.toast-undo[data-answer="yes"] {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/*
+ * Leftovers on Today: a soft card with a small fridge, then each kept recipe with its age as a quiet chip (tomato once
+ * it has probably been kept too long), its servings, and Eat 1 serving / Throw out.
+ */
+.leftovers-card {
+  background: var(--surface-2);
+}
+.leftovers-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+.leftovers-head h2 {
+  margin: 0;
+}
+.empty-art.leftovers-art {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+}
+.leftover-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leftover-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.leftover-row:first-child {
+  border-top: none;
+}
+.leftover-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.leftover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.age-chip {
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.age-chip.old {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.leftover-warning {
+  margin: 0;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+.leftover-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/*
+ * "What should I make tonight?" at the top of For you: three idea cards, each a photo, the title, a "why" line and the
+ * time. Stacked rows with the photo on the left on a phone; three side by side on a wider screen.
+ */
+.tonight {
+  margin: var(--space-4) 0 var(--space-2);
+}
+.idea-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.idea-card {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  height: 100%;
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+}
+.idea-card:hover {
+  box-shadow: var(--shadow);
+}
+.idea-thumb {
+  aspect-ratio: auto;
+  min-height: 104px;
+}
+.empty-art.idea-art {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+}
+.idea-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+}
+.idea-title {
+  font-size: var(--text-lg);
+  line-height: 1.25;
+}
+.idea-why,
+.idea-time {
+  margin: 0;
+}
+.idea-why {
+  color: var(--accent-dark);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.idea-time {
+  font-size: var(--text-sm);
+}
+@media (min-width: 700px) {
+  .idea-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .idea-card {
+    grid-template-columns: none;
+    grid-template-rows: auto 1fr;
+  }
+  .idea-thumb {
+    aspect-ratio: 4 / 3;
+    min-height: 0;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "Simmer – recipe box",
+  "short_name": "Simmer",
+  "description": "Keep your recipes, see their nutrition, cook with what you have, and get walked through each step.",
+  "start_url": "./#/home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fbf4e6",
+  "theme_color": "#c4452a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
