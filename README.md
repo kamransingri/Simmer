@@ -41,7 +41,3 @@ To open it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open th
 - Hosted on [Netlify](https://www.netlify.com)
 
 Recipes come from [TheMealDB](https://www.themealdb.com) and the [Wikibooks Cookbook](https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents). The Wikibooks recipes, in `public/wikibooks.json`, are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and each one links to its original page. Photos come from TheMealDB and Wikimedia Commons, with their authors and licenses shown in the app. Nutrition comes from USDA food data, so the numbers are estimates.
-
-## How it was made
-
-I built Simmer by directing [Claude Code](https://claude.com/claude-code): I decided what the app should do and what "done" looks like for each feature, tried the changes myself, and Claude wrote the code. [PLAN.md](PLAN.md) records each feature, decision and problem along the way.
