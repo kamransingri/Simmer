@@ -35,10 +35,40 @@ const KIND_OF_GROUP: Readonly<Record<string, PantryKind>> = {
   "Soups, Sauces, and Gravies": "Spices, oils and sauces",
 };
 
-/** The kind of food a pantry item is, from the USDA food its name matches; "Other" when it matches none. */
+/**
+ * General names that match no one food, because no single food gives their numbers (see `AMBIGUOUS_NAMES` in
+ * `foodAliases.ts`), but whose kind is still clear: any fish is meat and fish.
+ */
+const KIND_OF_GENERAL_NAME: Readonly<Record<string, PantryKind>> = {
+  fish: "Meat and fish",
+  meat: "Meat and fish",
+  nut: "Beans, nuts and seeds",
+  nuts: "Beans, nuts and seeds",
+  bean: "Beans, nuts and seeds",
+  beans: "Beans, nuts and seeds",
+  vegetable: "Produce",
+  vegetables: "Produce",
+  fruit: "Produce",
+  squash: "Produce",
+  cheese: "Dairy and eggs",
+  herb: "Spices, oils and sauces",
+  herbs: "Spices, oils and sauces",
+  spice: "Spices, oils and sauces",
+  spices: "Spices, oils and sauces",
+  seasoning: "Spices, oils and sauces",
+  stock: "Spices, oils and sauces",
+  gravy: "Spices, oils and sauces",
+};
+
+/**
+ * The kind of food a pantry item is, from the USDA food its name matches. A name that matches no food is sorted by its
+ * last word when that is a general name ("fish", "frozen fish", "white fish"), and is "Other" otherwise.
+ */
 export function pantryKind(name: string, foods: FoodDb): PantryKind {
   const food = foods.match(name);
-  return (food && KIND_OF_GROUP[food.group]) || "Other";
+  if (food) return KIND_OF_GROUP[food.group] ?? "Other";
+  const lastWord = name.trim().toLowerCase().split(/\s+/).at(-1) ?? "";
+  return KIND_OF_GENERAL_NAME[lastWord] ?? "Other";
 }
 
 export interface PantryGroup<T extends PantryItem = PantryItem> {

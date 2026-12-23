@@ -41,6 +41,33 @@ describe("the kind of a pantry food", () => {
     expect(pantryKind("cumin", foods)).toBe("Spices, oils and sauces");
   });
 
+  it("puts fish with meat and fish, like chicken, even though no one fish can be counted for nutrition", () => {
+    expect(pantryKind("fish", foods)).toBe("Meat and fish");
+    expect(pantryKind("Fish", foods)).toBe("Meat and fish");
+    expect(pantryKind("white fish", foods)).toBe("Meat and fish");
+    expect(pantryKind("frozen fish", foods)).toBe("Meat and fish");
+  });
+
+  it("sorts other general names into their kind too: meat, nuts, vegetables, cheese, herbs", () => {
+    const kinds = Object.fromEntries(
+      ["meat", "nuts", "beans", "vegetables", "fruit", "cheese", "herbs", "spices", "stock"].map((name) => [
+        name,
+        pantryKind(name, foods),
+      ]),
+    );
+    expect(kinds).toEqual({
+      meat: "Meat and fish",
+      nuts: "Beans, nuts and seeds",
+      beans: "Beans, nuts and seeds",
+      vegetables: "Produce",
+      fruit: "Produce",
+      cheese: "Dairy and eggs",
+      herbs: "Spices, oils and sauces",
+      spices: "Spices, oils and sauces",
+      stock: "Spices, oils and sauces",
+    });
+  });
+
   it("is Other for a food the app doesn't know", () => {
     expect(pantryKind("grandma's mystery jar", foods)).toBe("Other");
   });
