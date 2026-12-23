@@ -79,16 +79,44 @@ describe("tonight's ideas", () => {
   });
 
   it("suggests only what could be a dinner: not a dessert or a drink, unless it's the person's own recipe", () => {
-    const cake = dish("Carrot cake", ["carrots", "flour"], { id: "mealdb-1", category: "Dessert" });
-    const tea = dish("Hawthorn tea", ["hawthorn", "honey"], { id: "wikibooks-1", courses: ["drink"] });
-    const stew = dish("Beef stew", ["beef", "carrots"], { id: "mealdb-2", courses: ["main"] });
+    const cake = dish("Carrot cake", ["carrots", "flour"], { id: "mealdb-1", source: "mealdb", category: "Dessert" });
+    const tea = dish("Hawthorn tea", ["hawthorn", "honey"], {
+      id: "wikibooks-1",
+      source: "wikibooks",
+      courses: ["drink"],
+    });
+    const stew = dish("Beef stew", ["beef", "carrots"], { id: "mealdb-2", source: "mealdb", courses: ["main"] });
     const myCake = makeRecipe("My cake", [ingredient("flour")], { category: "Dessert" });
     const shown = titles(tonightIdeas(input({ recipes: [cake, tea, stew, myCake], savedIds: new Set([myCake.id]) })));
     expect(shown.sort()).toEqual(["Beef stew", "My cake"]);
   });
 
+  it("doesn't suggest a found recipe its source files under no course, like a bread or muffins", () => {
+    const bread = dish("Pain au levain", ["flour", "water", "salt", "starter"], {
+      id: "wikibooks-3",
+      source: "wikibooks",
+    });
+    const muffins = dish("Marzipan muffins", ["flour", "marzipan", "eggs"], { id: "wikibooks-4", source: "wikibooks" });
+    const soup = dish("Tomato soup", ["tomatoes", "onion"], {
+      id: "wikibooks-5",
+      source: "wikibooks",
+      courses: ["soup-salad"],
+    });
+    expect(titles(tonightIdeas(input({ recipes: [bread, muffins, soup] })))).toEqual(["Tomato soup"]);
+  });
+
+  it("keeps TheMealDB's dinners, which it files by their main food (Beef, Chicken) rather than as a main", () => {
+    const stew = dish("Beef stew", ["beef", "carrots"], { id: "mealdb-3", source: "mealdb", category: "Beef" });
+    const unfiled = dish("Mystery dish", ["beef", "carrots"], { id: "mealdb-4", source: "mealdb" });
+    expect(titles(tonightIdeas(input({ recipes: [stew, unfiled] })))).toEqual(["Beef stew"]);
+  });
+
   it("leaves out found recipes too small for a dinner, like a poached egg", () => {
-    const egg = makeRecipe("Poached egg", [ingredient("egg"), ingredient("vinegar")], { id: "wikibooks-2" });
+    const egg = makeRecipe("Poached egg", [ingredient("egg"), ingredient("vinegar")], {
+      id: "wikibooks-2",
+      source: "wikibooks",
+      courses: ["main"],
+    });
     expect(titles(tonightIdeas(input({ recipes: [egg, omelette] })))).toEqual(["Omelette"]);
   });
 

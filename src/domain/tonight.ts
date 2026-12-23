@@ -57,20 +57,21 @@ export const MIN_DINNER_INGREDIENTS = 5;
  */
 export const MIN_SHOWN_MINUTES = 10;
 
-/** The courses a dinner can be. Recipes their source files under none are counted as possible dinners. */
+/** The courses a dinner can be. */
 const DINNER_COURSES = new Set(["main", "soup-salad"]);
 
 /**
- * Whether the recipe can be a dinner: the person's own, or one with enough ingredients that isn't filed only as a
- * breakfast, side, dessert, drink…
+ * Whether the recipe can be a dinner: the person's own or saved, or a found one with enough ingredients that its source
+ * files as a main or a soup or salad. A found recipe filed under no course isn't suggested, since that covers breads,
+ * muffins and puddings as well as dinners. TheMealDB files its dinners by their main food ("Beef", "Pasta") and its
+ * other recipes by course ("Dessert", "Side"), so one of its recipes with a category that names no course is a dinner.
  */
 function couldBeDinner(recipe: Recipe, savedIds: ReadonlySet<string>): boolean {
-  if (savedIds.has(recipe.id)) return true;
+  if (savedIds.has(recipe.id) || recipe.source === "own" || recipe.source === "imported") return true;
+  if (recipe.ingredients.length < MIN_DINNER_INGREDIENTS) return false;
   const courses = coursesOf(recipe);
-  return (
-    recipe.ingredients.length >= MIN_DINNER_INGREDIENTS &&
-    (!courses.length || courses.some((course) => DINNER_COURSES.has(course)))
-  );
+  if (courses.length) return courses.some((course) => DINNER_COURSES.has(course));
+  return recipe.source === "mealdb" && recipe.category !== undefined;
 }
 
 /** The estimated minutes, when they're enough to go by. */
@@ -111,8 +112,8 @@ function leftoverIdea(input: TonightInput, byId: ReadonlyMap<string, Recipe>): I
 /**
  * Tonight's ideas, best first: the leftovers to eat soonest, then recipes ranked by how much of them the pantry has
  * (all of it counts most), whether they're high in the macronutrient most left of today's goal, and whether they're
- * the person's own. Only recipes that could be a dinner are suggested (not ones filed only as a dessert, drink,
- * breakfast or side), recipes eaten today are left out, and equal ones change order each day.
+ * the person's own. Only recipes that could be a dinner are suggested (see `couldBeDinner`), recipes eaten today are
+ * left out, and equal ones change order each day.
  */
 export function tonightIdeas(input: TonightInput): Idea[] {
   const byId = new Map<string, Recipe>();
