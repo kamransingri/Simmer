@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-import { handleLikes, type LikesStore } from "./src/server/likes";
+import { handleLikes, type LikesStore } from "./src/server/likes.ts";
 
 /** While developing, the shared likes are kept in a file, so two browsers on this computer see each other's likes. */
 const LIKES_FILE = ".cache/likes.json";
