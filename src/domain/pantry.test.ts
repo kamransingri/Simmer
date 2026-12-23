@@ -73,6 +73,44 @@ describe("sameFood", () => {
   });
 });
 
+describe("fish in the pantry", () => {
+  it("covers any fish a recipe asks for, like salmon or cod", () => {
+    expect(sameFood("fish", "salmon fillets")).toBe(true);
+    expect(sameFood("fish", "Cod")).toBe(true);
+    expect(sameFood("frozen fish", "tuna steaks")).toBe(true);
+    expect(sameFood("fish", "sea bass fillets")).toBe(true);
+    expect(sameFood("fish", "anchovies")).toBe(true);
+  });
+
+  it("doesn't cover shellfish, so a shrimp recipe still counts the shrimp as missing", () => {
+    for (const shellfish of ["shrimp", "prawns", "crab meat", "mussels", "scallops", "lobster"]) {
+      expect(sameFood("fish", shellfish)).toBe(false);
+    }
+  });
+
+  it("doesn't cover fish sauce, fish stock or anchovy paste", () => {
+    expect(sameFood("fish", "fish sauce")).toBe(false);
+    expect(sameFood("fish", "fish stock")).toBe(false);
+    expect(sameFood("fish", "anchovy paste")).toBe(false);
+  });
+
+  it("stays exact the other way round: a pantry salmon never fits a recipe that asks for tuna", () => {
+    expect(sameFood("salmon", "salmon fillets")).toBe(true);
+    expect(sameFood("salmon", "tuna")).toBe(false);
+    expect(sameFood("fish sauce", "salmon")).toBe(false);
+  });
+
+  it("says which fish the recipe asks for when the pantry's fish stands in for it", () => {
+    const teriyaki = recipe("Salmon teriyaki", [ing("salmon fillets", 2), ing("soy sauce", 3, "tbsp")]);
+    const [withFish] = rankByPantry([teriyaki], stockOf(["fish", "soy sauce"]), { assumeBasics: true, query: "" });
+    expect(withFish?.missing).toEqual([]);
+    expect(withFish?.standIns).toEqual([{ ingredient: teriyaki.ingredients[0], item: "fish" }]);
+
+    const [withSalmon] = rankByPantry([teriyaki], stockOf(["salmon", "soy sauce"]), { assumeBasics: true, query: "" });
+    expect(withSalmon?.standIns).toEqual([]);
+  });
+});
+
 describe("isBasic", () => {
   it("recognises salt, pepper and water in their usual forms", () => {
     for (const name of ["Salt", "freshly ground black pepper", "Sea salt", "cold water", "boiling water", "Pepper"]) {

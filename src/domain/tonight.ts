@@ -11,7 +11,7 @@ import { GOALS } from "./goals";
 import { ageInDays, eatByText, freshness } from "./leftovers";
 import { macroLevel } from "./macros";
 import type { FoodDb } from "./nutrition";
-import { type PantryMatch, rankByPantry } from "./pantry";
+import { type PantryMatch, rankByPantry, standInText } from "./pantry";
 import { formatCount } from "./quickAdd";
 import { applyProfile, filtersWithProfile, fitsFilters, noFilters, type RecipeFacts } from "./searchFilters";
 import type { Leftover, LogEntry, PantryItem, Profile, Recipe } from "./types";
@@ -80,13 +80,17 @@ function shownMinutes(recipe: Recipe): number | null {
   return minutes !== null && minutes >= MIN_SHOWN_MINUTES ? minutes : null;
 }
 
-/** "You have everything", or "You have 5 of 7 ingredients; need lemon and cilantro". */
+/**
+ * "You have everything", or "You have 5 of 7 ingredients; need lemon and cilantro". When a general pantry food stands
+ * in for a specific one, it says so: "You have everything for it, using your fish for the salmon fillets".
+ */
 function pantryReason(match: PantryMatch): string {
   const lacking = [...match.missing, ...match.short.map((item) => item.ingredient)].map(
     // Lowercased, as in a sentence: sources write "Olive Oil".
     (ingredient) => ingredient.name.toLowerCase(),
   );
-  if (!lacking.length) return "You have everything for it";
+  const standIns = standInText(match.standIns);
+  if (!lacking.length) return standIns ? `You have everything for it, using ${standIns}` : "You have everything for it";
   const named = lacking.slice(0, NAMED_MISSING).join(" and ");
   const more = lacking.length > NAMED_MISSING ? " and more" : "";
   return `You have ${match.have} of ${match.needed} ingredients; need ${named}${more}`;

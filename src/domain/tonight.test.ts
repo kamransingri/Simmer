@@ -54,6 +54,13 @@ describe("tonight's ideas", () => {
     });
   });
 
+  it("says which fish a recipe asks for when the pantry's fish stands in for it", () => {
+    const teriyaki = dish("Salmon teriyaki", ["salmon fillets", "soy sauce"]);
+    const pantry = { items: stockOf(["fish", "soy sauce"]), assumeBasics: true };
+    const [first] = tonightIdeas(input({ recipes: [teriyaki], pantry }));
+    expect(first?.why).toBe("You have everything for it, using your fish for the salmon fillets");
+  });
+
   it("picks recipes high in the nutrient most left of today's goal, and says how much is left", () => {
     const profile = { ...emptyProfile(), goals: { protein: 120 } };
     const todayTotals = zeros();

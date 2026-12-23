@@ -2,7 +2,7 @@
 /**
  * Click-through tests: the whole app runs in a pretend browser and each test uses it the way a person would, typing,
  * pressing buttons and reloading the page. They guard the features Kamran relies on, so a new feature that breaks one
- * of them fails here. The recipe collections are replaced by five known recipes, so nothing goes to the internet.
+ * of them fails here. The recipe collections are replaced by a handful of known recipes, so nothing goes to the internet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyData, persistData, saveRecipe } from "./domain/state";
@@ -28,6 +28,10 @@ const recipes = vi.hoisted(() => {
     recipe(3, "Chicken Parmesan", "Italian", ["chicken", "parmesan", "tomato"]),
     recipe(4, "Garlic Pasta", "Italian", ["pasta", "garlic"]),
     recipe(5, "Chocolate Mousse", "French", ["chocolate", "cream", "sugar"]),
+    recipe(6, "Salmon Teriyaki", "Japanese", ["salmon fillets", "soy sauce"]),
+    recipe(7, "Baked Cod", "Spanish", ["cod", "lemon"]),
+    recipe(8, "Garlic Shrimp", "Spanish", ["shrimp", "garlic"]),
+    recipe(9, "Thai Dressing", "Thai", ["fish sauce", "lime"]),
   ];
 });
 
@@ -117,6 +121,15 @@ async function settle(): Promise<void> {
 const cardTitles = () =>
   [...document.querySelectorAll("main .card h3, main .match h4")].map((h) => h.textContent?.trim());
 
+/** The words on the pantry result card for a recipe. */
+function matchCardText(title: string): string {
+  const card = [...document.querySelectorAll("main .match")].find(
+    (match) => match.querySelector("h4")?.textContent?.trim() === title,
+  );
+  if (!card) throw new Error(`No result card for ${title}`);
+  return card.textContent ?? "";
+}
+
 beforeEach(() => {
   localStorage.clear();
   // The nutrition data is not needed here; refusing it keeps the tests off the internet.
@@ -179,6 +192,27 @@ describe("the pantry", () => {
     await vi.waitFor(() => expect(cardTitles()).toContain("Garlic Pasta"));
     expect(location.hash).toBe("#/search");
     expect(cardTitles()).not.toContain("Chocolate Mousse");
+  });
+
+  it("with fish in the pantry, See what I can make lists salmon and cod recipes and says which fish each asks for", async () => {
+    await openApp("#/pantry");
+    await type('[data-form="pantry-add"] input[name="items"]', "fish, garlic");
+    await submit('[data-form="pantry-add"]');
+    await click('[data-action="cook-with-pantry"]');
+    await vi.waitFor(() => expect(cardTitles()).toContain("Salmon Teriyaki"));
+    expect(cardTitles()).toContain("Baked Cod");
+    expect(matchCardText("Salmon Teriyaki")).toContain("Using your fish for the salmon fillets");
+    expect(matchCardText("Baked Cod")).toContain("Using your fish for the cod");
+  });
+
+  it("with fish in the pantry, a shrimp recipe still counts the shrimp as missing, and fish sauce isn't covered", async () => {
+    await openApp("#/pantry");
+    await type('[data-form="pantry-add"] input[name="items"]', "fish, garlic");
+    await submit('[data-form="pantry-add"]');
+    await click('[data-action="cook-with-pantry"]');
+    await vi.waitFor(() => expect(cardTitles()).toContain("Garlic Shrimp"));
+    expect(matchCardText("Garlic Shrimp")).toContain("Missing: shrimp");
+    expect(cardTitles()).not.toContain("Thai Dressing");
   });
 });
 

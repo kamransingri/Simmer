@@ -572,11 +572,28 @@ describe("search screen", () => {
         missing: [ingredient("eggs", 3, "", "large")],
         short: [{ ingredient: ingredient("pasta", 800, "g"), haveQty: 500 }],
         usedItems: [],
+        standIns: [],
       };
       const html = pantryMatchesHtml([match], new Set());
       expect(html).toContain("Not enough: pasta (have 500 g of 800 g)");
       expect(html).toContain("2 ingredients missing or short");
       expect(html).not.toContain("Nothing missing");
+    });
+
+    it("says which fish the recipe asks for when the pantry's fish stands in for it", () => {
+      const salmon = ingredient("Salmon Fillets", 2);
+      const match = {
+        recipe: makeRecipe("Salmon teriyaki", [salmon]),
+        have: 1,
+        needed: 1,
+        missing: [],
+        short: [],
+        usedItems: ["fish"],
+        standIns: [{ ingredient: salmon, item: "fish" }],
+      };
+      const html = pantryMatchesHtml([match], new Set());
+      expect(html).toContain("Using your fish for the salmon fillets");
+      expect(html).not.toContain("Uses your fish");
     });
   });
 

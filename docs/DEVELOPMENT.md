@@ -11,7 +11,7 @@ npm run lint     # formatting and lint only
 npm run format   # fix formatting and import order automatically
 ```
 
-Most tests check the app's rules and what each screen shows. `src/flows.test.ts` is different: it runs the whole app in a pretend browser ([happy-dom](https://github.com/capricorn86/happy-dom)) and uses it the way a person would, typing, pressing buttons and reloading, to check that the top search, the pantry, the filters and favorite cuisines keep working as new features are added. It uses five made-up recipes instead of the real collections, so it needs no internet.
+Most tests check the app's rules and what each screen shows. `src/flows.test.ts` is different: it runs the whole app in a pretend browser ([happy-dom](https://github.com/capricorn86/happy-dom)) and uses it the way a person would, typing, pressing buttons and reloading, to check that the top search, the pantry, the filters and favorite cuisines keep working as new features are added. It uses a handful of made-up recipes instead of the real collections, so it needs no internet.
 
 ## How the code is organized
 

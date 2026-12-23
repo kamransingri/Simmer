@@ -1,4 +1,4 @@
-import type { PantryMatch } from "../domain/pantry";
+import { type PantryMatch, standInText } from "../domain/pantry";
 import { formatStock } from "../domain/stock";
 import type { PantryItem } from "../domain/types";
 import { type Unit, unitLabel } from "../domain/units";
@@ -83,6 +83,9 @@ function matchCard(match: PantryMatch, savedIds: ReadonlySet<string>): string {
   const nothingWrong = !match.missing.length && !match.short.length;
   const percent = Math.round((match.have / match.needed) * 100);
   const where = savedIds.has(recipe.id) ? `<span class="tag">In my recipes</span>` : "";
+  // A food that stands in for another is named on its own line ("Using your fish for the salmon"), not twice.
+  const standingIn = new Set(match.standIns.map(({ item }) => item));
+  const usedItems = match.usedItems.filter((item) => !standingIn.has(item));
   return `<li><a class="match" href="${href}">
     <div class="thumb">${recipeThumb(recipe, "180px")}</div>
     <div class="match-body">
@@ -92,7 +95,8 @@ function matchCard(match: PantryMatch, savedIds: ReadonlySet<string>): string {
       ${match.missing.length ? `<p class="muted">Missing: ${shownMissing}${moreMissing}</p>` : ""}
       ${match.short.length ? `<p class="muted short">Not enough: ${shortLines}${moreShort}</p>` : ""}
       ${nothingWrong ? `<p class="muted ready">Nothing missing</p>` : ""}
-      ${match.usedItems.length ? `<p class="muted">Uses your ${match.usedItems.slice(0, 6).map(esc).join(", ")}</p>` : ""}
+      ${usedItems.length ? `<p class="muted">Uses your ${usedItems.slice(0, 6).map(esc).join(", ")}</p>` : ""}
+      ${match.standIns.length ? `<p class="muted">Using ${esc(standInText(match.standIns))}</p>` : ""}
     </div></a></li>`;
 }
 

@@ -29,7 +29,7 @@ npx netlify-cli deploy --build --prod   # publish the live site
 
 `npm run update:wikibooks`, `npm run update:wikibooks-images` and `npm run update:facts` rebuild the bundled recipe data; they pause between requests on purpose to stay under Wikimedia's rate limit (see `docs/DEVELOPMENT.md`).
 
-Code layout: `src/pages/` has one controller per screen, `src/views/` the HTML for each screen, `src/domain/` the app's rules with a test next to each, and `src/services/` the outside data sources. A new screen is `views/<name>.ts` plus `pages/<name>.ts`, added to the list in `main.ts`. `src/flows.test.ts` uses the whole app in happy-dom, with five made-up recipes and no internet.
+Code layout: `src/pages/` has one controller per screen, `src/views/` the HTML for each screen, `src/domain/` the app's rules with a test next to each, and `src/services/` the outside data sources. A new screen is `views/<name>.ts` plus `pages/<name>.ts`, added to the list in `main.ts`. `src/flows.test.ts` uses the whole app in happy-dom, with a handful of made-up recipes and no internet.
 
 ## Conventions
 

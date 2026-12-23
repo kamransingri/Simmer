@@ -179,6 +179,64 @@ const WORD_SYNONYMS = new Map<string, string>([
   ["rocket", "arugula"],
 ]);
 
+/**
+ * Fish a recipe can name, in their singular form. A pantry's general "fish" stands in for any of them, since someone
+ * who keeps "fish" wants to know what they can make with it. Shellfish (shrimp, crab, mussels) are not here: they are a
+ * different food and a separate allergy.
+ */
+const FISH_KINDS = new Set([
+  "salmon",
+  "cod",
+  "tuna",
+  "tilapia",
+  "haddock",
+  "trout",
+  "mackerel",
+  "sardine",
+  "pilchard",
+  "anchovy",
+  "halibut",
+  "sole",
+  "plaice",
+  "snapper",
+  "bass",
+  "branzino",
+  "barramundi",
+  "grouper",
+  "catfish",
+  "pollock",
+  "pollack",
+  "hake",
+  "whiting",
+  "herring",
+  "kipper",
+  "sprat",
+  "swordfish",
+  "monkfish",
+  "mahi",
+  "perch",
+  "pike",
+  "carp",
+  "bream",
+  "turbot",
+]);
+
+/** Words that are part of a fish's name rather than another food: sea bass, rainbow trout, albacore tuna. */
+const FISH_NAME_WORDS = new Set([
+  "sea",
+  "atlantic",
+  "pacific",
+  "rainbow",
+  "sockeye",
+  "coho",
+  "king",
+  "wild",
+  "yellowfin",
+  "albacore",
+  "skipjack",
+  "ahi",
+]);
+
 /** Foods that most kitchens always have, so they are not counted as missing when "assume basics" is on. */
 const BASIC_WORDS = new Set(["salt", "pepper", "water", "ice"]);
 const BASIC_DESCRIPTORS = new Set([
@@ -267,13 +325,30 @@ function readings(ingredientName: string): Set<string>[] {
   });
 }
 
-function matchesReadings(itemWords: Set<string>, ingredientReadings: Set<string>[]): boolean {
-  return ingredientReadings.some((reading) => sameWords(itemWords, reading));
+/** A reading with its fish named only as "fish": "salmon fillet" becomes "fish fillet". Null when it names no fish. */
+function asAnyFish(reading: Set<string>): Set<string> | null {
+  if (![...reading].some((word) => FISH_KINDS.has(word))) return null;
+  return new Set([...[...reading].filter((word) => !FISH_KINDS.has(word) && !FISH_NAME_WORDS.has(word)), "fish"]);
+}
+
+/**
+ * How a pantry item covers an ingredient: as the same food, as a general food standing in for a specific one (the
+ * pantry's "fish" for the recipe's salmon), or not at all. Only a pantry item that says "fish" stands in, so a pantry
+ * salmon never covers a recipe's tuna.
+ */
+function cover(itemWords: Set<string>, ingredientReadings: Set<string>[]): "same" | "stands-in" | null {
+  if (ingredientReadings.some((reading) => sameWords(itemWords, reading))) return "same";
+  if (!itemWords.has("fish")) return null;
+  const standsIn = ingredientReadings.some((reading) => {
+    const anyFish = asAnyFish(reading);
+    return anyFish !== null && sameWords(itemWords, anyFish);
+  });
+  return standsIn ? "stands-in" : null;
 }
 
 /** Whether an item in the pantry and an ingredient in a recipe are the same food, for practical purposes. */
 export function sameFood(pantryItem: string, ingredientName: string): boolean {
-  return matchesReadings(new Set(foodWords(pantryItem)), readings(ingredientName));
+  return cover(new Set(foodWords(pantryItem)), readings(ingredientName)) !== null;
 }
 
 /** True for salt, pepper and water in their usual forms ("freshly ground black pepper", "cold water"). */
@@ -301,6 +376,8 @@ export interface PantryMatch {
   short: ShortIngredient[];
   /** Pantry items that were used by this recipe. */
   usedItems: string[];
+  /** Ingredients covered only by a general pantry food, and which one: the pantry's "fish" for the recipe's salmon. */
+  standIns: { ingredient: Ingredient; item: string }[];
 }
 
 export interface PantryOptions {
@@ -415,9 +492,12 @@ function coverage(
   const missing: Ingredient[] = [];
   const short: ShortIngredient[] = [];
   const used = new Set<string>();
+  const standIns: PantryMatch["standIns"] = [];
   for (const ingredient of needed) {
     const ingredientReadings = readings(ingredient.name);
-    const found = items.filter(({ words }) => matchesReadings(words, ingredientReadings));
+    const found = items
+      .map((prepared) => ({ ...prepared, how: cover(prepared.words, ingredientReadings) }))
+      .filter(({ how }) => how !== null);
     if (!found.length) {
       missing.push(ingredient);
       continue;
@@ -427,11 +507,30 @@ function coverage(
       found.map(({ item }) => item),
       options.foods,
     );
-    if (haveQty === null) for (const { item } of found) used.add(item.name);
-    else short.push({ ingredient, haveQty });
+    if (haveQty !== null) {
+      short.push({ ingredient, haveQty });
+      continue;
+    }
+    for (const { item } of found) used.add(item.name);
+    const first = found[0];
+    if (first && found.every(({ how }) => how === "stands-in")) standIns.push({ ingredient, item: first.item.name });
   }
   const have = needed.length - missing.length - short.length;
-  return { recipe, have, needed: needed.length, missing, short, usedItems: [...used] };
+  return { recipe, have, needed: needed.length, missing, short, usedItems: [...used], standIns };
+}
+
+/**
+ * What the general pantry foods stand in for, as words for a card: "your fish for the salmon fillets", or for two,
+ * "your fish for the cod and the anchovies". Empty when nothing stood in. Lowercased, as in a sentence: sources write
+ * "Salmon Fillets".
+ */
+export function standInText(standIns: PantryMatch["standIns"]): string {
+  if (!standIns.length) return "";
+  const byItem = new Map<string, string[]>();
+  for (const { ingredient, item } of standIns) {
+    byItem.set(item, [...(byItem.get(item) ?? []), `the ${ingredient.name.toLowerCase()}`]);
+  }
+  return [...byItem].map(([item, names]) => `your ${item.toLowerCase()} for ${names.join(" and ")}`).join("; ");
 }
 
 const prepare = (pantryItems: PantryItem[]): PreparedItem[] =>
