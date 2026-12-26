@@ -1,6 +1,7 @@
 import { countdownText } from "../domain/cookSteps";
 import { MEAL_LABELS } from "../domain/daily";
 import { foodIcon } from "../domain/foodIcon";
+import { starsLabel, starsText } from "../domain/recipeNotes";
 import { formatStockAmount } from "../domain/stock";
 import { escapeHtml, round } from "../domain/text";
 import type { Folder, Ingredient, PantryItem, Recipe } from "../domain/types";
@@ -280,6 +281,7 @@ export function recipeCard(recipe: Recipe, href: string, caloriesPerServing: num
     <div class="thumb">${recipeThumb(recipe)}</div>
     <div class="card-body">
       <h3>${esc(recipe.title)}</h3>
+      ${recipe.rating ? `<p class="card-stars"><span role="img" aria-label="${starsLabel(recipe.rating)}">${starsText(recipe.rating)}</span></p>` : ""}
       ${meta ? `<p class="muted">${esc(meta)}</p>` : ""}
       <p class="muted">${recipe.ingredients.length} ingredients${caloriesPerServing === null ? "" : ` · about ${Math.round(caloriesPerServing)} kcal per serving`}${extra ? ` · ${esc(extra)}` : ""}</p>
     </div>

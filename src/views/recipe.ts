@@ -15,6 +15,7 @@ import {
 } from "../domain/nutrition";
 import type { UseUpPlan } from "../domain/pantry";
 import { MEAL_TIMES } from "../domain/plans";
+import { MAX_NOTE_LENGTH, STAR_COUNT } from "../domain/recipeNotes";
 import { servingsKnown } from "../domain/servings";
 import { scaleStepHtml } from "../domain/stepScaling";
 import { round } from "../domain/text";
@@ -78,6 +79,8 @@ export interface RecipeViewData {
   eatOpen: boolean;
   /** Whether the "Plan it" box is open. */
   planOpen: boolean;
+  /** Whether the box for writing the person's note is open. */
+  noteEditing?: boolean;
   /** What eating one serving would take out of the pantry; null until the nutrition data is ready. */
   eatPlan: UseUpPlan | null;
   today: string;
@@ -606,6 +609,34 @@ function likeButton(view: RecipeViewData): string {
   return `<button type="button" class="like-button${liked ? " on" : ""}" data-action="toggle-like" aria-pressed="${liked}" aria-label="${action} this recipe. ${total} so far" title="${action}">${HEART}<span>${total}</span></button>`;
 }
 
+const STAR = `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/></svg>`;
+
+/** The person's own stars: five to tap, filled up to the rating. Tapping the chosen star again clears them. */
+function starsRow(recipe: Recipe): string {
+  const rating = recipe.rating ?? 0;
+  const stars = Array.from({ length: STAR_COUNT }, (_, index) => {
+    const count = index + 1;
+    const label =
+      count === rating ? `${count} stars. Tap again to clear them` : `Give it ${count} star${count === 1 ? "" : "s"}`;
+    return `<button type="button" class="star${count <= rating ? " on" : ""}" aria-pressed="${count === rating}" data-action="rate" data-stars="${count}" aria-label="${label}" title="${label}">${STAR}</button>`;
+  }).join("");
+  return `<span class="stars" role="group" aria-label="Your stars">${stars}</span>`;
+}
+
+/** The person's private note, a box to write it in, or a link to add one. */
+function noteBlock(view: RecipeViewData): string {
+  const { note } = view.recipe;
+  if (view.noteEditing) {
+    return `<form class="note-form" data-form="recipe-note">
+      <label for="recipe-note-text">Your note, only on this device</label>
+      <textarea id="recipe-note-text" name="note" rows="3" maxlength="${MAX_NOTE_LENGTH}" placeholder="Less salt next time">${esc(note ?? "")}</textarea>
+      <div class="note-form-buttons"><button class="btn primary" type="submit">Save note</button><button type="button" class="btn" data-action="cancel-note">Cancel</button></div>
+    </form>`;
+  }
+  if (!note) return `<button type="button" class="link-button add-note" data-action="edit-note">+ Add a note</button>`;
+  return `<div class="recipe-note"><p><b>Your note:</b> ${esc(note)}</p><button type="button" class="link-button" data-action="edit-note">Edit</button></div>`;
+}
+
 /** "In your folders: Dinners, Quick", each a link to the folder, so it is clear where the recipe is kept. */
 function inFoldersLine(view: RecipeViewData): string {
   const folders = view.folders.filter((folder) => view.memberOf.has(folder.id));
@@ -674,8 +705,9 @@ export function recipePage(view: RecipeViewData): string {
       ${heroPicture(recipe)}
       <div>
         <h1>${esc(recipe.title)}</h1>
-        ${meta || view.likes ? `<p class="recipe-meta">${meta ? `<span class="muted">${esc(meta)}</span>` : ""}${likeButton(view)}</p>` : ""}
+        <div class="recipe-meta">${meta ? `<span class="muted">${esc(meta)}</span>` : ""}${starsRow(recipe)}${likeButton(view)}</div>
         ${recipeActions(view)}
+        ${noteBlock(view)}
         ${inFoldersLine(view)}
         ${fitBox(view)}
       </div>

@@ -34,6 +34,7 @@ import { progressSummary } from "../domain/goals";
 import { suggestFoodQuery } from "../domain/nutrition";
 import { planUseUpForServings, type UseUpPlan } from "../domain/pantry";
 import { isMealTime } from "../domain/plans";
+import { noteProblem, rateRecipe, ratingAfterTap, setRecipeNote } from "../domain/recipeNotes";
 import { profileIsSet } from "../domain/searchFilters";
 import { servingsKnown, withServings } from "../domain/servings";
 import { addToShopping, missingForRecipe } from "../domain/shopping";
@@ -76,6 +77,8 @@ let popup: Popup = null;
 /** The answer to the last "Create and add" in the Folder pop-up, shown in the pop-up until it closes. */
 let folderNotice: Notice | null = null;
 let view: RecipeViewState = freshView();
+/** Whether the box for writing the person's note is open. */
+let noteEditing = false;
 /** Which ingredient's "which food is this?" box is open, and what is typed in it. */
 let foodPicker: { index: number; query: string } | null = null;
 /** Recipes that could not be fetched from the recipe database, and ones being fetched now. */
@@ -161,6 +164,7 @@ function viewData(recipe: Recipe): RecipeViewData {
     folderNotice: popup === "folders" ? folderNotice : null,
     eatOpen: popup === "eat",
     planOpen: popup === "plan",
+    noteEditing,
     eatPlan: popup === "eat" && servingsKnown(recipe) ? eatPlan(recipe, 1) : null,
     today: todayString(),
     nutrition: nutritionFor(recipe),
@@ -327,6 +331,36 @@ function logMeal(form: HTMLFormElement, recipe: Recipe | undefined): void {
   }
 }
 
+/** ", and saved to My recipes" when giving stars or a note just saved the recipe, since it isn't otherwise said. */
+const alsoSaved = (wasSaved: boolean) => (wasSaved ? "" : ", and saved to My recipes");
+
+/** Gives the recipe the stars tapped, or clears them when the chosen star is tapped again (with Undo). */
+function rate(recipe: Recipe, tapped: number): void {
+  const wasSaved = Boolean(savedRecipe(recipe.id));
+  const rating = ratingAfterTap(recipe.rating, tapped);
+  const next = rateRecipe(getData(), recipe, rating);
+  if (rating === null) commitWithUndo(next, "Stars cleared");
+  else if (commit(next)) toast(`Gave it ${rating} star${rating === 1 ? "" : "s"}${alsoSaved(wasSaved)}`);
+  render();
+}
+
+/** Keeps the note as written, or removes it (with Undo) when the box was emptied. */
+function saveNote(recipe: Recipe, text: string): void {
+  const problem = noteProblem(text);
+  if (problem) {
+    toast(problem);
+    return;
+  }
+  const wasSaved = Boolean(savedRecipe(recipe.id));
+  noteEditing = false;
+  if (!text.trim()) {
+    if (recipe.note) commitWithUndo(setRecipeNote(getData(), recipe, ""), "Note removed");
+  } else if (commit(setRecipeNote(getData(), recipe, text))) {
+    toast(`Note saved${alsoSaved(wasSaved)}`);
+  }
+  render();
+}
+
 export const recipeController: PageController = {
   handles: (route) => route.name === "recipe" || route.name === "found",
 
@@ -334,6 +368,7 @@ export const recipeController: PageController = {
     popup = null;
     view = freshView();
     foodPicker = null;
+    noteEditing = false;
     // Remembered for the For you screen's "Pick up where you left off".
     if (route.name === "recipe" || route.name === "found") commit(recordView(getData(), route.id));
   },
@@ -359,6 +394,21 @@ export const recipeController: PageController = {
     switch (name) {
       case "toggle-like":
         if (recipe) toggleLike(recipe.id);
+        break;
+      case "rate":
+        if (recipe) rate(recipe, Number(element.dataset.stars));
+        break;
+      case "edit-note": {
+        noteEditing = true;
+        render();
+        const box = document.querySelector<HTMLTextAreaElement>('[data-form="recipe-note"] textarea');
+        box?.focus();
+        box?.setSelectionRange(box.value.length, box.value.length);
+        break;
+      }
+      case "cancel-note":
+        noteEditing = false;
+        render();
         break;
       case "toggle-pop":
       case "toggle-eat":
@@ -549,6 +599,12 @@ export const recipeController: PageController = {
   },
 
   submit(kind, form, route) {
+    if (kind === "recipe-note") {
+      const recipe = recipeForRoute(route);
+      const text = (form.elements.namedItem("note") as HTMLTextAreaElement | null)?.value ?? "";
+      if (recipe) saveNote(recipe, text);
+      return;
+    }
     if (kind === "log-meal") {
       logMeal(form, recipeForRoute(route));
       return;

@@ -561,3 +561,79 @@ describe("leftovers", () => {
     expect(find("#day-meals").textContent).toContain("Chicken Curry");
   });
 });
+
+describe("stars and notes", () => {
+  const curry: Recipe = {
+    id: "own-curry",
+    title: "Chicken Curry",
+    servings: 4,
+    ingredients: [{ name: "chicken", qty: 1, unit: "", note: "" }],
+    steps: ["Cook it."],
+    source: "own",
+  };
+
+  beforeEach(() => {
+    localStorage.setItem("mise.tipsSeen", "1");
+  });
+
+  /** Writes a note on the recipe that is open, and saves it. */
+  async function writeNote(text: string): Promise<void> {
+    await click('[data-action="edit-note"]');
+    await type('[data-form="recipe-note"] textarea[name="note"]', text);
+    await submit('[data-form="recipe-note"]');
+  }
+
+  it("gives a recipe 5 stars and the note 'less salt next time', and both are still there after a reload", async () => {
+    persistData(localStorage, saveRecipe(emptyData(), curry));
+    await openApp("#/recipe/own-curry");
+    await click('[data-action="rate"][data-stars="5"]');
+    expect(find(".toast").textContent).toContain("5 stars");
+    await writeNote("less salt next time");
+    expect(find(".recipe-note").textContent).toContain("less salt next time");
+
+    await openApp("#/recipe/own-curry");
+    expect(find('[data-action="rate"][data-stars="5"]').getAttribute("aria-pressed")).toBe("true");
+    expect(find(".recipe-note").textContent).toContain("less salt next time");
+
+    await openApp("#/kitchen");
+    expect(find("main .card").textContent).toContain("★★★★★");
+  });
+
+  it("changes the stars and the note, and clears both", async () => {
+    persistData(localStorage, saveRecipe(emptyData(), curry));
+    await openApp("#/recipe/own-curry");
+    await click('[data-action="rate"][data-stars="5"]');
+    await click('[data-action="rate"][data-stars="3"]');
+    expect(find('[data-action="rate"][data-stars="3"]').getAttribute("aria-pressed")).toBe("true");
+    await click('[data-action="rate"][data-stars="3"]');
+    expect(document.querySelectorAll('[data-action="rate"][aria-pressed="true"]')).toHaveLength(0);
+    expect(find(".toast").textContent).toContain("Stars cleared");
+
+    await writeNote("less salt next time");
+    await writeNote("more garlic");
+    expect(find(".recipe-note").textContent).toContain("more garlic");
+    await writeNote("");
+    expect(document.querySelector(".recipe-note")).toBeNull();
+    expect(find(".toast").textContent).toContain("Note removed");
+    await click("button.toast-undo");
+    expect(find(".recipe-note").textContent).toContain("more garlic");
+  });
+
+  it("saves a recipe from search to My recipes when it's given stars or a note", async () => {
+    await openApp("#/search");
+    await type('.top-search input[name="query"]', "chicken curry");
+    await submit('[data-form="top-search"]');
+    await vi.waitFor(() => expect(cardTitles()).toContain("Chicken Curry"));
+    location.hash = find<HTMLAnchorElement>("main a.card").getAttribute("href") ?? "";
+    await settle();
+    expect(find('[data-action="toggle-save"]').getAttribute("aria-pressed")).toBe("false");
+
+    await click('[data-action="rate"][data-stars="4"]');
+    expect(find(".toast").textContent).toContain("saved to My recipes");
+    expect(find('[data-action="toggle-save"]').getAttribute("aria-pressed")).toBe("true");
+
+    await openApp("#/kitchen");
+    expect(cardTitles()).toEqual(["Chicken Curry"]);
+    expect(find("main .card").textContent).toContain("★★★★☆");
+  });
+});

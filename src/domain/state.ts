@@ -9,6 +9,7 @@ import { GOALS } from "./goals";
 import { cleanLeftovers, type LeftoverOffer, leftoverMeal, MAX_LEFTOVERS, servingsToEat } from "./leftovers";
 import { NUTRIENT_COUNT } from "./nutrition";
 import { isMealTime } from "./plans";
+import { cleanRatingAndNote, yourStarsAndNote } from "./recipeNotes";
 import { PLACEHOLDER_SERVINGS, withoutServings, withServings } from "./servings";
 import { cleanSteps, hasBrokenSteps } from "./steps";
 import { stockKey } from "./stock";
@@ -75,11 +76,14 @@ export function newId(prefix: string): string {
   return `${prefix}-${random.slice(0, 8)}`;
 }
 
-/** Adds the recipe, or replaces the saved copy with the same id. */
+/**
+ * Adds the recipe, or replaces the saved copy with the same id. The person's stars and note on the saved copy are kept,
+ * since an edited recipe or the search's copy of it doesn't carry them; `rateRecipe` and `setRecipeNote` change them.
+ */
 export function saveRecipe(data: AppData, recipe: Recipe): AppData {
   const exists = data.recipes.some((saved) => saved.id === recipe.id);
   const recipes = exists
-    ? data.recipes.map((saved) => (saved.id === recipe.id ? recipe : saved))
+    ? data.recipes.map((saved) => (saved.id === recipe.id ? { ...recipe, ...yourStarsAndNote(saved) } : saved))
     : [...data.recipes, recipe];
   return { ...data, recipes };
 }
@@ -513,7 +517,8 @@ export function loadData(storage: Pick<Storage, "getItem">): AppData {
       stored = { ...(MIGRATIONS[version] as (stored: StoredData) => StoredData)(stored), version: version + 1 };
     }
     return {
-      recipes: stored.recipes as AppData["recipes"],
+      // Stars and notes are optional, so older saves load as they are; damaged ones are dropped.
+      recipes: (stored.recipes as AppData["recipes"]).map(cleanRatingAndNote),
       folders: stored.folders as AppData["folders"],
       pantry: cleanPantry(stored.pantry),
       // Optional: saves from before the shopping list existed start with an empty one.

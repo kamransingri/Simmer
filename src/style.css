@@ -22,6 +22,8 @@
   --danger-dark: #8a2817;
   --danger-soft: #fbe7e2;
   --good: #55702a;
+  /* The person's own stars on a recipe. */
+  --star: #b7791f;
   /* Chart and nutrient colours. */
   --kcal: #4a63b8;
   --protein: #c4452a;
@@ -100,6 +102,7 @@
     --danger-dark: #f6a490;
     --danger-soft: #45231c;
     --good: #a9c77a;
+    --star: #e0b050;
     --kcal: #7088da;
     --protein: #c94a30;
     --carbs: #b88d30;
@@ -146,6 +149,7 @@
   --danger-dark: #f6a490;
   --danger-soft: #45231c;
   --good: #a9c77a;
+  --star: #e0b050;
   --kcal: #7088da;
   --protein: #c94a30;
   --carbs: #b88d30;
@@ -575,6 +579,12 @@ button.chip {
 }
 .card-body h3 {
   font-size: var(--text-lg);
+}
+/* The person's own stars on a My recipes card. */
+.card-stars {
+  margin: 2px 0 0;
+  color: var(--star);
+  letter-spacing: 1px;
 }
 
 .empty {
@@ -1969,6 +1979,71 @@ a.toast-undo {
 .like-button.on .like-heart {
   fill: var(--accent);
   stroke: var(--accent);
+}
+/* The person's own stars under the title: five to tap, filled up to the rating. */
+.stars {
+  display: inline-flex;
+}
+.star {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  --star-fill: none;
+}
+.star svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--star-fill);
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.star.on {
+  color: var(--star);
+  --star-fill: var(--star);
+}
+.star:hover {
+  color: var(--star);
+}
+/* The person's private note under the recipe's buttons, or the link to add one. */
+.recipe-note {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+.recipe-note p {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.add-note {
+  display: block;
+  min-height: 36px;
+  margin: -6px 0 8px;
+}
+.note-form {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 14px;
+}
+.note-form label {
+  font-weight: 600;
+}
+.note-form-buttons {
+  display: flex;
+  gap: var(--space-2);
 }
 .recipe-actions {
   position: relative;

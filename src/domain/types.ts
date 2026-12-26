@@ -68,6 +68,10 @@ export interface Recipe {
   /** Diets the recipe's own source says it fits. The app still checks the ingredients before trusting it. */
   statedDiets?: Diet[];
   sourceUrl?: string;
+  /** The person's own stars for a saved recipe, a whole number from 1 to 5. Only on this device. */
+  rating?: number;
+  /** The person's own private note on a saved recipe ("less salt next time"). Only on this device. */
+  note?: string;
 }
 
 export interface Folder {
