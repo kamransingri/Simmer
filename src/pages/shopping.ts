@@ -7,11 +7,21 @@ import {
   removeTicked,
   setShoppingDone,
 } from "../domain/shopping";
+import { shoppingText } from "../domain/shoppingText";
+import { shareText } from "../share";
+import { currentUnitSystem } from "../views/common";
 import { shoppingPage } from "../views/shopping";
 import type { PageController } from "./page";
 import { focusAddBox, readAddForm } from "./pantryInput";
 
 const items = (n: number) => `${n} item${n === 1 ? "" : "s"}`;
+
+/** Shares what is left to buy as text, or copies it, and says so when it was copied or couldn't be. */
+async function shareList(): Promise<void> {
+  const result = await shareText(shoppingText(getData().shopping, getFoodDb(), currentUnitSystem()));
+  if (result === "copied") toast("Shopping list copied. Paste it into a message to send it.");
+  if (result === "failed") toast("Couldn't share or copy the list. Try opening Simmer in another browser.");
+}
 
 /** The shopping list, at #/shopping, part of the Pantry. */
 export const shoppingController: PageController = {
@@ -35,6 +45,9 @@ export const shoppingController: PageController = {
   action(name, element) {
     const data = getData();
     switch (name) {
+      case "shop-share":
+        void shareList();
+        break;
       case "shop-remove": {
         const item = data.shopping.find((candidate) => candidate.id === element.dataset.id);
         commitWithUndo(

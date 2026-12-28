@@ -699,3 +699,56 @@ describe("sorting and filtering My recipes", () => {
     expect(cardTitles()).toEqual(["Salad", "Stew", "Omelette"]);
   });
 });
+
+describe("sharing the shopping list", () => {
+  beforeEach(async () => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    const shopping = [
+      { id: "s1", name: "eggs", qty: 6, unit: "" as const, done: false },
+      { id: "s2", name: "milk", done: true },
+    ];
+    persistData(localStorage, { ...emptyData(), shopping });
+    await openApp("#/shopping");
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Gives the pretend browser a share sheet and a clipboard, or takes them away. */
+  function device(share: unknown, writeText: unknown): void {
+    vi.stubGlobal("navigator", { share, clipboard: writeText ? { writeText } : undefined });
+  }
+
+  it("taps Share and the phone's share sheet gets the list as text, without what's in the basket", async () => {
+    const share = vi.fn(async () => {});
+    device(share, undefined);
+    await click('[data-action="shop-share"]');
+    expect(share).toHaveBeenCalledWith({ text: "Shopping list\n\n- eggs, 6" });
+  });
+
+  it("copies the list and says so where sharing isn't available", async () => {
+    const writeText = vi.fn(async () => {});
+    device(undefined, writeText);
+    await click('[data-action="shop-share"]');
+    expect(writeText).toHaveBeenCalledWith("Shopping list\n\n- eggs, 6");
+    expect(find(".toast").textContent).toContain("Shopping list copied");
+  });
+
+  it("copies nothing when the share sheet is closed without sharing", async () => {
+    const writeText = vi.fn(async () => {});
+    device(async () => Promise.reject(new DOMException("Cancelled", "AbortError")), writeText);
+    await click('[data-action="shop-share"]');
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it("says what went wrong when it can neither share nor copy", async () => {
+    device(undefined, undefined);
+    await click('[data-action="shop-share"]');
+    expect(find(".toast").textContent).toContain("Couldn't share or copy the list");
+  });
+
+  it("offers no Share button when there is nothing to buy", async () => {
+    persistData(localStorage, emptyData());
+    await openApp("#/shopping");
+    expect(document.querySelector('[data-action="shop-share"]')).toBeNull();
+  });
+});

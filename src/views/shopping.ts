@@ -63,7 +63,12 @@ export function shoppingPage(view: ShoppingView): string {
       </section>`
     : "";
   return `${header("pantry", { shopping: true })}<main class="page shopping">
-    ${pageHead({ title: "Shopping list", subtitle: summary, back: { href: "#/pantry", label: "Pantry" } })}
+    ${pageHead({
+      title: "Shopping list",
+      subtitle: summary,
+      back: { href: "#/pantry", label: "Pantry" },
+      action: toBuy.length ? `<button type="button" class="btn" data-action="shop-share">Share list</button>` : "",
+    })}
     <section class="panel">
       ${pantryAddForm("shopping-add", "Add to the list", "Milk, eggs, bread…")}
     </section>
