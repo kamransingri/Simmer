@@ -637,3 +637,65 @@ describe("stars and notes", () => {
     expect(find("main .card").textContent).toContain("★★★★☆");
   });
 });
+
+describe("sorting and filtering My recipes", () => {
+  const recipe = (title: string, food: string, step: string, rating?: number): Recipe => ({
+    id: `own-${title}`,
+    title,
+    servings: 2,
+    ingredients: [{ name: food, qty: 1, unit: "", note: "" }],
+    steps: [step],
+    source: "own",
+    ...(rating ? { rating } : {}),
+  });
+
+  beforeEach(async () => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    const saved = [
+      recipe("Omelette", "egg", "Fry for 12 minutes.", 5),
+      recipe("Stew", "beef", "Simmer for 2 hours.", 3),
+      recipe("Salad", "lettuce", "Toss."),
+    ].reduce(saveRecipe, emptyData());
+    persistData(localStorage, { ...saved, pantry: { ...saved.pantry, items: [{ name: "beef" }] } });
+    await openApp("#/kitchen");
+  });
+
+  it("taps Highest rated and the 5-star recipes come first", async () => {
+    expect(cardTitles()).toEqual(["Salad", "Stew", "Omelette"]);
+    await click('[data-action="sort-recipes"][data-sort="rating"]');
+    expect(cardTitles()).toEqual(["Omelette", "Stew", "Salad"]);
+    expect(find('[data-sort="rating"]').getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("taps Under 30 min and only sees recipes under 30 minutes with their time, then shows them all again", async () => {
+    await click('[data-action="filter-recipes"][data-filter="under30"]');
+    expect(cardTitles()).toEqual(["Omelette"]);
+    expect(find("main .card").textContent).toContain("about 12 min (estimate)");
+    expect(find(".browse-note").textContent).toContain("2 recipes hidden");
+    expect(find(".browse-note").textContent).toContain("1 because its steps don't give enough times");
+    await click('[data-action="show-all-recipes"]');
+    expect(cardTitles()).toHaveLength(3);
+    expect(document.querySelector(".browse-note")).toBeNull();
+  });
+
+  it("taps Everything in my pantry and only sees recipes that can be made now", async () => {
+    await click('[data-action="filter-recipes"][data-filter="inPantry"]');
+    expect(cardTitles()).toEqual(["Stew"]);
+  });
+
+  it("says so when no recipe fits, and offers to show them all", async () => {
+    await click('[data-filter="inPantry"]');
+    await click('[data-filter="under30"]');
+    expect(cardTitles()).toEqual([]);
+    expect(screen()).toContain("No recipes fit");
+    await click('[data-action="show-all-recipes"]');
+    expect(cardTitles()).toHaveLength(3);
+  });
+
+  it("starts again from Recently added with nothing hidden after a reload", async () => {
+    await click('[data-sort="name"]');
+    await click('[data-filter="under30"]');
+    await openApp("#/kitchen");
+    expect(cardTitles()).toEqual(["Salad", "Stew", "Omelette"]);
+  });
+});

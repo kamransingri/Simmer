@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { DEFAULT_BROWSE } from "../domain/browseRecipes";
 import { blankDraft } from "../domain/editor";
 import { computeNutrition, N } from "../domain/nutrition";
 import { rankByPantry } from "../domain/pantry";
@@ -696,8 +697,22 @@ describe("My recipes screen", () => {
     selectedFolderId: null,
     totalRecipes: 1,
     recipes: [carbonara],
+    browse: { choices: DEFAULT_BROWSE, hidden: 0, unknownTime: 0, pantryEmpty: false },
     caloriesFor: () => 584,
   };
+
+  it("offers sorting and filters once there are two recipes to sort", () => {
+    expect(kitchenPage(base)).not.toContain("sort-recipes");
+    expect(kitchenPage({ ...base, totalRecipes: 2 })).toContain('data-sort="rating"');
+  });
+
+  it("points to the Pantry when filtering by an empty one", () => {
+    const browse = { ...base.browse, choices: { ...DEFAULT_BROWSE, inPantry: true }, hidden: 1, pantryEmpty: true };
+    const html = kitchenPage({ ...base, recipes: [], browse });
+    expect(html).toContain("Your pantry is empty");
+    expect(html).toContain('href="#/pantry"');
+    expect(html).toContain("show-all-recipes");
+  });
 
   it("has the recipes and a New recipe button, and no pantry", () => {
     const html = kitchenPage(base);

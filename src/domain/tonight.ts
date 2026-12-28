@@ -4,7 +4,7 @@
  * the pantry already has and whether they're rich in what is left of today's goals. Recipes with one of the person's
  * allergens or disliked foods, or outside their diets, are never suggested.
  */
-import { estimatedMinutes } from "./cookTime";
+import { usableMinutes } from "./cookTime";
 import { coursesOf } from "./courses";
 import { dailyNumber, macroStillToGo } from "./forYou";
 import { GOALS } from "./goals";
@@ -51,11 +51,6 @@ export interface TonightInput {
 
 /** The fewest ingredients a found recipe needs to count as a dinner, so a poached egg or ghee isn't suggested. */
 export const MIN_DINNER_INGREDIENTS = 5;
-/**
- * Below this, the step times add up to too little to say how long a recipe takes (most of its steps gave no time), so
- * no time is shown.
- */
-export const MIN_SHOWN_MINUTES = 10;
 
 /** The courses a dinner can be. */
 const DINNER_COURSES = new Set(["main", "soup-salad"]);
@@ -72,12 +67,6 @@ function couldBeDinner(recipe: Recipe, savedIds: ReadonlySet<string>): boolean {
   const courses = coursesOf(recipe);
   if (courses.length) return courses.some((course) => DINNER_COURSES.has(course));
   return recipe.source === "mealdb" && recipe.category !== undefined;
-}
-
-/** The estimated minutes, when they're enough to go by. */
-function shownMinutes(recipe: Recipe): number | null {
-  const minutes = estimatedMinutes(recipe);
-  return minutes !== null && minutes >= MIN_SHOWN_MINUTES ? minutes : null;
 }
 
 /**
@@ -171,7 +160,7 @@ export function tonightIdeas(input: TonightInput): Idea[] {
       isHigh(recipe) && toGo ? `High ${macroLabel}, for the ${toGo.left} g you still need today` : "",
     ].filter(Boolean);
     if (!reasons.length) reasons.push(input.savedIds.has(recipe.id) ? "One of your recipes" : "Something new to try");
-    return { recipe, title: recipe.title, why: reasons.join(" · "), minutes: shownMinutes(recipe) };
+    return { recipe, title: recipe.title, why: reasons.join(" · "), minutes: usableMinutes(recipe) };
   });
   const leftovers = leftoverIdea(input, byId);
   return leftovers ? [leftovers, ...ideas.slice(0, IDEAS_KEPT - 1)] : ideas;

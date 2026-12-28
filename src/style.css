@@ -1869,6 +1869,53 @@ p.profile-bar {
 .kitchen-recipes h2 {
   margin-top: 0;
 }
+/* Sorting and filtering My recipes: two rows of chips, then what the filters hide. */
+.browse {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.browse-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.browse .chips {
+  margin: 0;
+}
+.browse-label {
+  min-width: 76px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+/* On a phone each row stays one line and scrolls sideways, under its label, so the recipes aren't pushed down. */
+@media (max-width: 560px) {
+  .browse-row {
+    display: grid;
+    gap: 2px;
+  }
+  .browse .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    /* Room for the focus ring, which the scrolling row would cut off. */
+    margin: 0 -4px;
+    padding: 4px;
+    scrollbar-width: none;
+  }
+  .browse .chip {
+    flex-shrink: 0;
+  }
+}
+.browse-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.browse-note p {
+  margin: 0;
+}
 
 /* "Your folders" on My recipes: All recipes and each folder as a tile with its name and recipe count. */
 .kitchen-folders {

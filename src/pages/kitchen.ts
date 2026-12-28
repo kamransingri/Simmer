@@ -1,5 +1,21 @@
-import { caloriesPerServing, commit, commitWithUndo, ensureFoods, getData, render, withUserPhoto } from "../app";
+import {
+  caloriesPerServing,
+  commit,
+  commitWithUndo,
+  ensureFoods,
+  getData,
+  getFoodDb,
+  render,
+  withUserPhoto,
+} from "../app";
 import { confirmAction } from "../confirm";
+import {
+  type BrowseChoices,
+  browseRecipes,
+  DEFAULT_BROWSE,
+  type FilterKey,
+  type SortKey,
+} from "../domain/browseRecipes";
 import { addFolder, deleteFolder, folderNameProblem, recipesInFolder } from "../domain/state";
 import { goTo } from "../router";
 import type { Notice } from "../views/common";
@@ -11,6 +27,16 @@ import type { PageController } from "./page";
  * the message, the new folder (highlighted), and a name that could not be used (kept in the box).
  */
 let folderForm: { notice: Notice; newFolderId: string | null; typed: string } | null = null;
+
+/** How the recipes are sorted and filtered. Kept while the app is open; a reload starts with nothing hidden. */
+let choices: BrowseChoices = DEFAULT_BROWSE;
+
+/** Sorts or filters the list again, keeping the keyboard on the button that was pressed. */
+function browse(next: BrowseChoices, pressed: string): void {
+  choices = next;
+  render();
+  document.querySelector<HTMLElement>(pressed)?.focus(); // also scrolls it into view in its row on a phone
+}
 
 /** What to do with a folder that was just made, depending on whether there are recipes to put in it yet. */
 function createdMessage(name: string, hasRecipes: boolean): string {
@@ -27,11 +53,24 @@ export const kitchenController: PageController = {
     const data = getData();
     const folderId = route.name === "kitchen" ? route.folderId : null;
     const selected = data.folders.find((folder) => folder.id === folderId);
+    const browsed = browseRecipes({
+      recipes: selected ? recipesInFolder(data, selected.id) : data.recipes,
+      choices,
+      log: data.log,
+      pantry: data.pantry,
+      foods: getFoodDb(),
+    });
     return kitchenPage({
       folders: data.folders,
       selectedFolderId: selected?.id ?? null,
       totalRecipes: data.recipes.length,
-      recipes: (selected ? recipesInFolder(data, selected.id) : data.recipes).map(withUserPhoto),
+      recipes: browsed.recipes.map(withUserPhoto),
+      browse: {
+        choices,
+        hidden: browsed.hidden,
+        unknownTime: browsed.unknownTime,
+        pantryEmpty: !data.pantry.items.length,
+      },
       caloriesFor: caloriesPerServing,
       folderNotice: folderForm?.notice ?? null,
       newFolderId: folderForm?.newFolderId ?? null,
@@ -49,6 +88,19 @@ export const kitchenController: PageController = {
     const data = getData();
     folderForm = null;
     switch (name) {
+      case "sort-recipes": {
+        const sort = element.dataset.sort as SortKey;
+        browse({ ...choices, sort }, `[data-sort="${sort}"]`);
+        break;
+      }
+      case "filter-recipes": {
+        const filter = element.dataset.filter as FilterKey;
+        browse({ ...choices, [filter]: !choices[filter] }, `[data-filter="${filter}"]`);
+        break;
+      }
+      case "show-all-recipes":
+        browse({ ...DEFAULT_BROWSE, sort: choices.sort }, '[data-filter="under30"]');
+        break;
       case "delete-folder": {
         const folder = data.folders.find((candidate) => candidate.id === element.dataset.folderId);
         if (!folder) return;

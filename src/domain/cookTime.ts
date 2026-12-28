@@ -14,6 +14,18 @@ export function estimatedMinutes(recipe: Pick<Recipe, "steps">): number | null {
   return seconds > 0 ? Math.max(1, Math.round(seconds / 60)) : null;
 }
 
+/**
+ * Below this, the step times add up to too little to say how long a recipe takes (most of its steps gave no time):
+ * a "20-Minute Beef Stroganoff" adds up to 3 minutes.
+ */
+const MIN_USABLE_MINUTES = 10;
+
+/** The estimated minutes when they're enough to go by, else null: the time isn't known. */
+export function usableMinutes(recipe: Pick<Recipe, "steps">): number | null {
+  const minutes = estimatedMinutes(recipe);
+  return minutes !== null && minutes >= MIN_USABLE_MINUTES ? minutes : null;
+}
+
 /** "about 35 min", "about 1 h 20 min". */
 export function minutesText(minutes: number): string {
   const hours = Math.floor(minutes / 60);
