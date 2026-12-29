@@ -1,6 +1,7 @@
-import { foundRecipes, getData, getFoodDb, render, savedRecipe, withUserPhoto } from "../app";
+import { ensureFoods, foundRecipes, getData, getFoodDb, render, savedRecipe, withUserPhoto } from "../app";
 import { entriesOn, sumMeals, todayString } from "../domain/daily";
 import { forYouShelves, type ShelfKey } from "../domain/forYou";
+import { withSavedFacts } from "../domain/savedFacts";
 import { profileIsSet } from "../domain/searchFilters";
 import { IDEAS_SHOWN, type Idea, ideasPage, tonightIdeas } from "../domain/tonight";
 import type { Recipe } from "../domain/types";
@@ -53,7 +54,8 @@ function viewData(): HomeView {
   const today = todayString();
   // Saved recipes first, so the person's own copy (with their edits and photo) is the one shown.
   const recipes = [...data.recipes.map(withUserPhoto), ...loaded.mealdb, ...loaded.wikibooks];
-  const ideas = ideasFor(recipes, loaded.facts);
+  const facts = withSavedFacts(loaded.facts, data.recipes, getFoodDb());
+  const ideas = ideasFor(recipes, facts);
   const shown = ideasPage(ideas, ui.ideasPage);
   for (const idea of shown) if (idea.recipe) foundRecipes.set(idea.recipe.id, idea.recipe);
   const tonight = shown.length
@@ -65,7 +67,7 @@ function viewData(): HomeView {
     log: data.log,
     profile: data.profile,
     useProfile: isProfileOn(),
-    facts: loaded.facts,
+    facts,
     todayTotals: sumMeals(entriesOn(data.log, today)),
     today,
   });
@@ -84,6 +86,9 @@ export const homeController: PageController = {
   render: () => homePage(viewData()),
 
   afterRender() {
+    const { profile, recipes } = getData();
+    // The person's own recipes are checked for their allergies and diets using the food data.
+    if (recipes.length && (profile.allergies.length || profile.diets.length)) ensureFoods();
     if (searchData()) return;
     loadSearchData()
       .catch(() => {

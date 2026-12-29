@@ -752,3 +752,52 @@ describe("sharing the shopping list", () => {
     expect(document.querySelector('[data-action="shop-share"]')).toBeNull();
   });
 });
+
+describe("allergies and the person's own recipes", () => {
+  const omelette: Recipe = {
+    id: "own-omelette",
+    title: "My Omelette",
+    servings: 1,
+    ingredients: [{ name: "egg", qty: 3, unit: "", note: "" }],
+    steps: ["Cook it."],
+    source: "own",
+  };
+  const rice: Recipe = {
+    ...omelette,
+    id: "own-rice",
+    title: "My Rice",
+    ingredients: [{ name: "rice", qty: 1, unit: "cup", note: "" }],
+  };
+
+  beforeEach(() => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    const nutrients = [143, 12.6, 0.7, 9.5, 0, 0.4, 142, 138, 56, 1.8, 0, 160];
+    const foods = {
+      groups: ["Dairy and Egg Products"],
+      foods: [[1123, "Egg, whole, raw, fresh", 0, nutrients, [[1, "large", 50]]]],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("foods.json") ? Response.json(foods) : new Response("", { status: 404 }),
+      ),
+    );
+    const data = [omelette, rice].reduce(saveRecipe, emptyData());
+    data.pantry.items = [{ name: "egg" }, { name: "rice" }];
+    data.profile.allergies = ["eggs"];
+    persistData(localStorage, data);
+  });
+
+  it("never suggests my own recipe with my allergen for tonight, but still suggests my others", async () => {
+    await openApp("#/home");
+    await vi.waitFor(() => expect(find("main").textContent).toContain("My Rice"));
+    expect(find("main").textContent).not.toContain("My Omelette");
+  });
+
+  it("hides it from what I can make, but still shows my others", async () => {
+    await openApp("#/pantry");
+    await click('[data-action="cook-with-pantry"]');
+    await vi.waitFor(() => expect(find("main").textContent).toContain("My Rice"));
+    expect(find("main").textContent).not.toContain("My Omelette");
+  });
+});

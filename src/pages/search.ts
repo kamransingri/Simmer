@@ -3,6 +3,7 @@ import { cuisineOf } from "../domain/cuisines";
 import { MACROS, type Macro, type MacroLevel, type MacroShares } from "../domain/macros";
 import type { FoodDb } from "../domain/nutrition";
 import { type PantryMatch, rankByPantry } from "../domain/pantry";
+import { withSavedFacts } from "../domain/savedFacts";
 import {
   applyProfile,
   type CuisineOption,
@@ -58,6 +59,8 @@ const state = {
 
 let data: SearchData | null = null;
 let latestSearch = 0;
+/** True when the last search came before the food data, so the person's own recipes couldn't be checked yet. */
+let ownNotChecked = false;
 
 /** Loads the recipes (shared with the For you screen) and lists their cuisines for the filters once. */
 async function loadSearchData(): Promise<SearchData> {
@@ -173,7 +176,10 @@ async function runSearch(): Promise<void> {
     if (thisSearch !== latestSearch) return; // a newer search replaced this one
     // "Uses what I have" also looks through the person's own recipes, as "What can I make?" did.
     const own = state.filters.usePantry ? getData().recipes.map(withUserPhoto) : [];
-    const shaped = shapedResults(mealdb, loaded.wikibooks, loaded.facts, state.query, own);
+    const foods = getFoodDb();
+    ownNotChecked = own.length > 0 && !foods;
+    const facts = own.length ? withSavedFacts(loaded.facts, getData().recipes, foods) : loaded.facts;
+    const shaped = shapedResults(mealdb, loaded.wikibooks, facts, state.query, own);
     state.matches = shaped.recipes;
     state.hiddenForAllergies = shaped.hiddenForAllergies;
     state.hiddenForDislikes = shaped.hiddenForDislikes;
@@ -313,6 +319,10 @@ export const searchController: PageController = {
   render: () => searchPage(viewData()),
   afterRender() {
     if (state.filters.usePantry) ensureFoods(); // amounts are compared using the nutrition data
+    if (ownNotChecked && getFoodDb()) {
+      ownNotChecked = false;
+      void runSearch();
+    }
     // Start loading the recipes while the person is still typing, so the first search is quick and the cuisines
     // can be listed. If it fails here, the search itself tries again and says so.
     if (data) return;
