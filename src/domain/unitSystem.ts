@@ -15,7 +15,7 @@ export function isUnitSystem(value: unknown): value is UnitSystem {
   return UNIT_SYSTEMS.some((system) => system.key === value);
 }
 
-interface Amount {
+export interface Amount {
   qty: number;
   unit: Unit;
 }

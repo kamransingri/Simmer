@@ -288,6 +288,7 @@ function addWeekToShopping(): void {
   const result = addToShopping(
     getData(),
     week.items.filter((item) => !unticked.has(shoppingKey(item))),
+    getFoodDb(),
   );
   const count = result.added + result.updated;
   if (!count) {

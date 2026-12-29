@@ -427,7 +427,7 @@ export const recipeController: PageController = {
           toast("Your pantry has everything for this recipe.");
           return;
         }
-        const { data } = addToShopping(getData(), needed);
+        const { data } = addToShopping(getData(), needed, getFoodDb());
         commitWithUndo(data, `Added ${needed.length} item${needed.length === 1 ? "" : "s"} to your shopping list`, {
           open: { label: "Open", href: "#/shopping" },
         });

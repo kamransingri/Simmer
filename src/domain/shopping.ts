@@ -2,9 +2,10 @@ import type { FoodDb } from "./nutrition";
 import { matchPantry, recipeGaps } from "./pantry";
 import { servingsKnown } from "./servings";
 import { newId } from "./state";
-import { stockKey } from "./stock";
+import { addAmounts, stockKey } from "./stock";
 import { round } from "./text";
 import type { AppData, Ingredient, Pantry, PantryItem, PlannedMeal, Recipe, ShoppingItem } from "./types";
+import type { Amount } from "./unitSystem";
 
 export const MAX_SHOPPING_ITEMS = 200;
 
@@ -62,6 +63,17 @@ export interface PlansShopping {
   skipped: string[];
 }
 
+/** One food's lines with more of it added: onto the line it can be added up with, else on a line of its own. */
+function withIngredient(lines: Ingredient[], more: Ingredient, foods: FoodDb | null): Ingredient[] {
+  if (more.qty <= 0) return lines.length ? lines : [more];
+  const measured = lines.filter((line) => line.qty > 0);
+  for (const [index, line] of measured.entries()) {
+    const sum = addAmounts(line.name, line, more, foods);
+    if (sum) return measured.map((other, at) => (at === index ? { ...line, ...sum } : other));
+  }
+  return [...measured, more];
+}
+
 /**
  * What to buy for several planned meals together, each at its planned servings. The same ingredient in several
  * meals is added up first and compared with the pantry once, so three eggs at home do not count as enough for two
@@ -75,7 +87,7 @@ export function missingForPlans(
   foods: FoodDb | null,
   label: string,
 ): PlansShopping {
-  const needed = new Map<string, Ingredient>();
+  const needed = new Map<string, Ingredient[]>();
   const skipped: string[] = [];
   const wholeRecipes: string[] = [];
   let meals = 0;
@@ -89,18 +101,16 @@ export function missingForPlans(
     meals += 1;
     const factor = servingsKnown(recipe) ? plan.servings / recipe.servings : 1;
     for (const ingredient of recipe.ingredients) {
-      // Amounts add up only within one unit; "1 cup" and "200 g" of rice stay separate lines.
-      const key = shoppingKey(ingredient);
-      const earlier = needed.get(key);
-      const qty = ingredient.qty * factor;
-      needed.set(key, earlier ? { ...earlier, qty: earlier.qty + qty } : { ...ingredient, qty });
+      const key = stockKey(ingredient.name);
+      const lines = needed.get(key) ?? [];
+      needed.set(key, withIngredient(lines, { ...ingredient, qty: ingredient.qty * factor }, foods));
     }
   }
   const week: Recipe = {
     id: "plans",
     title: label,
     servings: 1,
-    ingredients: [...needed.values()],
+    ingredients: [...needed.values()].flat(),
     steps: [],
     source: "own",
   };
@@ -114,21 +124,24 @@ export function weekAlreadyOnList(shopping: ShoppingItem[], label: string): bool
   return shopping.some((item) => !item.done && item.forRecipe === label);
 }
 
-/** Two amounts of the same food together: added up when they are in the same unit, else the newer one. */
-function together(kept: PantryItem, more: PantryItem): Pick<PantryItem, "qty" | "unit"> {
+/** Two amounts of the same food together, or null when it isn't known how they add up. */
+function together(kept: PantryItem, more: PantryItem, foods: FoodDb | null): Pick<PantryItem, "qty" | "unit"> | null {
   if (kept.qty === undefined) return more.qty === undefined ? {} : { qty: more.qty, unit: more.unit ?? "" };
   if (more.qty === undefined) return { qty: kept.qty, unit: kept.unit ?? "" };
-  if ((kept.unit ?? "") === (more.unit ?? "")) return { qty: tidy(kept.qty + more.qty), unit: kept.unit ?? "" };
-  return { qty: more.qty, unit: more.unit ?? "" };
+  const amounts = [kept, more].map(({ qty = 0, unit = "" }) => ({ qty, unit })) as [Amount, Amount];
+  const sum = addAmounts(kept.name, ...amounts, foods);
+  return sum && { qty: tidy(sum.qty), unit: sum.unit };
 }
 
 /**
  * Adds foods to the shopping list. A food already waiting to be bought (ignoring capitals) is not listed twice: its
- * amounts are added up when they are in the same unit. A food already ticked off is listed again, since more is needed.
+ * amounts are added up. Only when it isn't known how they add up ("2 cans" and "300 g") does each keep its own line,
+ * so nothing needed is lost. A food already ticked off is listed again, since more is needed.
  */
 export function addToShopping(
   data: AppData,
   items: NewShoppingItem[],
+  foods: FoodDb | null,
 ): { data: AppData; added: number; updated: number } {
   const shopping = [...data.shopping];
   let added = 0;
@@ -136,11 +149,13 @@ export function addToShopping(
   for (const item of items) {
     const name = item.name.trim();
     if (!name) continue;
-    const index = shopping.findIndex((other) => !other.done && stockKey(other.name) === stockKey(name));
+    const sumWith = (other: ShoppingItem) =>
+      other.done || stockKey(other.name) !== stockKey(name) ? null : together(other, item, foods);
+    const index = shopping.findIndex((other) => sumWith(other) !== null);
     const existing = shopping[index];
     if (existing) {
       const { qty: _qty, unit: _unit, ...rest } = existing;
-      shopping[index] = { ...rest, ...together(existing, item) };
+      shopping[index] = { ...rest, ...sumWith(existing) };
       updated += 1;
     } else if (shopping.length < MAX_SHOPPING_ITEMS) {
       const amount = item.qty === undefined ? {} : { qty: item.qty, unit: item.unit ?? "" };
@@ -173,10 +188,10 @@ export function removeTicked(data: AppData): AppData {
 
 /**
  * Puts what was bought into the pantry: the pantry's own items, with each bought food added. A food the pantry
- * already has gets the bought amount added when the units match; one kept without an amount stays that way (it
- * already counts as enough); otherwise the bought amount is kept.
+ * already has gets the bought amount added; one kept without an amount stays that way (it already counts as enough).
+ * The pantry keeps one amount per food, so when it isn't known how the two add up, it keeps the bought one.
  */
-export function stockUp(pantryItems: PantryItem[], bought: PantryItem[]): PantryItem[] {
+export function stockUp(pantryItems: PantryItem[], bought: PantryItem[], foods: FoodDb | null): PantryItem[] {
   const items = [...pantryItems];
   for (const food of bought) {
     const index = items.findIndex((item) => stockKey(item.name) === stockKey(food.name));
@@ -186,20 +201,23 @@ export function stockUp(pantryItems: PantryItem[], bought: PantryItem[]): Pantry
         food.qty === undefined ? { name: food.name } : { name: food.name, qty: food.qty, unit: food.unit ?? "" },
       );
     } else if (existing.qty !== undefined) {
-      items[index] = { name: existing.name, ...together(existing, food) };
+      items[index] = {
+        name: existing.name,
+        ...(together(existing, food, foods) ?? { qty: food.qty, unit: food.unit ?? "" }),
+      };
     }
   }
   return items;
 }
 
 /** Moves every ticked item into the pantry and off the list. */
-export function putTickedInPantry(data: AppData): AppData {
+export function putTickedInPantry(data: AppData, foods: FoodDb | null): AppData {
   const bought = data.shopping
     .filter((item) => item.done)
     .map(({ name, qty, unit }) => (qty === undefined ? { name } : { name, qty, unit: unit ?? "" }));
   return {
     ...data,
-    pantry: { ...data.pantry, items: stockUp(data.pantry.items, bought) },
+    pantry: { ...data.pantry, items: stockUp(data.pantry.items, bought, foods) },
     shopping: data.shopping.filter((item) => !item.done),
   };
 }

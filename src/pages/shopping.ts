@@ -59,7 +59,7 @@ export const shoppingController: PageController = {
       }
       case "shop-stock-up": {
         const ticked = data.shopping.filter((item) => item.done).length;
-        commitWithUndo(putTickedInPantry(data), `Put ${items(ticked)} in your pantry`, {
+        commitWithUndo(putTickedInPantry(data, getFoodDb()), `Put ${items(ticked)} in your pantry`, {
           open: { label: "Open", href: "#/pantry" },
         });
         render();
@@ -82,7 +82,7 @@ export const shoppingController: PageController = {
       return;
     }
     if (!entries.length) return;
-    const result = addToShopping(getData(), entries);
+    const result = addToShopping(getData(), entries, getFoodDb());
     commit(result.data);
     toast(
       result.added

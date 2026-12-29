@@ -12,7 +12,7 @@ import {
   weekAlreadyOnList,
 } from "./shopping";
 import { emptyData } from "./state";
-import { ingredient, makeRecipe } from "./testSupport";
+import { ingredient, makeRecipe, tinyFoodDb } from "./testSupport";
 import type { Recipe } from "./types";
 
 const pasta = makeRecipe("Garlic Pasta", [
@@ -74,6 +74,17 @@ describe("what a week of planned meals needs from the shop", () => {
     expect(week.skipped).toEqual(["Old Soup (no longer in My recipes)"]);
   });
 
+  it("adds up a food its recipes measure in different units, and compares the total with the pantry", () => {
+    const bake = makeRecipe("Pasta Bake", [ingredient("pasta", 2, "cup")], { servings: 1 }); // 105 g a cup
+    const salad = makeRecipe("Pasta Salad", [ingredient("pasta", 100, "g")], { servings: 1 });
+    const plans = [plan(bake, "2026-11-11"), plan(salad, "2026-11-12")];
+    const at = (qty: number) => ({ items: [{ name: "pasta", qty, unit: "g" as const }], assumeBasics: true });
+    const need = (qty: number) => missingForPlans(plans, [bake, salad], at(qty), tinyFoodDb(), label).items;
+    // 250 g is enough for either meal alone, but the week needs 310 g.
+    expect(need(250)).toEqual([{ name: "pasta", qty: expect.closeTo(60 / 105, 2), unit: "cup", forRecipe: label }]);
+    expect(need(310)).toEqual([]);
+  });
+
   it("lists what is at home beside what to buy", () => {
     const pantry = { items: [{ name: "milk" }], assumeBasics: true };
     const week = missingForPlans([plan(omelette, "2026-11-11")], [omelette], pantry, null, label);
@@ -82,7 +93,7 @@ describe("what a week of planned meals needs from the shop", () => {
   });
 
   it("can tell that this week's meals are already on the list and not yet bought, so adding again would double them", () => {
-    const added = addToShopping(emptyData(), [{ name: "eggs", qty: 1, unit: "", forRecipe: label }]).data;
+    const added = addToShopping(emptyData(), [{ name: "eggs", qty: 1, unit: "", forRecipe: label }], null).data;
     expect(weekAlreadyOnList(added.shopping, label)).toBe(true);
     expect(weekAlreadyOnList(added.shopping, "Meals for Nov 18 – 24")).toBe(false);
     const bought = setShoppingDone(added, added.shopping[0]?.id ?? "", true);
@@ -120,10 +131,14 @@ describe("what a recipe needs from the shop", () => {
 
 describe("the shopping list", () => {
   it("adds foods with their amounts, unticked, with the recipe they are for", () => {
-    const { data, added } = addToShopping(emptyData(), [
-      { name: "eggs", qty: 6, unit: "" },
-      { name: "milk", forRecipe: "Pancakes" },
-    ]);
+    const { data, added } = addToShopping(
+      emptyData(),
+      [
+        { name: "eggs", qty: 6, unit: "" },
+        { name: "milk", forRecipe: "Pancakes" },
+      ],
+      null,
+    );
     expect(added).toBe(2);
     expect(data.shopping.map(({ id: _id, ...item }) => item)).toEqual([
       { name: "eggs", qty: 6, unit: "", done: false },
@@ -133,21 +148,53 @@ describe("the shopping list", () => {
   });
 
   it("adds up a food already on the list in the same unit, instead of listing it twice", () => {
-    const first = addToShopping(emptyData(), [{ name: "Rice", qty: 200, unit: "g" }]).data;
-    const { data, updated } = addToShopping(first, [{ name: "rice", qty: 300, unit: "g" }]);
+    const first = addToShopping(emptyData(), [{ name: "Rice", qty: 200, unit: "g" }], null).data;
+    const { data, updated } = addToShopping(first, [{ name: "rice", qty: 300, unit: "g" }], null);
     expect(updated).toBe(1);
     expect(data.shopping).toHaveLength(1);
     expect(data.shopping[0]).toMatchObject({ name: "Rice", qty: 500, unit: "g" });
   });
 
+  const list = (...items: Parameters<typeof addToShopping>[1]) =>
+    addToShopping(emptyData(), items, tinyFoodDb()).data.shopping.map(({ name, qty, unit }) => ({ name, qty, unit }));
+
+  it("adds up a food needed in two units, in the unit of the larger amount", () => {
+    expect(list({ name: "rice", qty: 1, unit: "kg" }, { name: "rice", qty: 250, unit: "g" })).toEqual([
+      { name: "rice", qty: 1.25, unit: "kg" },
+    ]);
+    expect(list({ name: "milk", qty: 3, unit: "tsp" }, { name: "milk", qty: 2, unit: "cup" })).toEqual([
+      { name: "milk", qty: expect.closeTo(2.0625, 2), unit: "cup" },
+    ]);
+  });
+
+  it("adds cups to grams using the food's own weight", () => {
+    expect(list({ name: "pasta", qty: 400, unit: "g" }, { name: "pasta", qty: 1, unit: "cup" })).toEqual([
+      { name: "pasta", qty: 505, unit: "g" },
+    ]);
+  });
+
+  it("keeps both amounts, on a line each, when it isn't known how they add up", () => {
+    // Nothing says what a cup of egg or of an unknown food weighs, so no total is guessed.
+    expect(list({ name: "eggs", qty: 2, unit: "" }, { name: "eggs", qty: 1, unit: "cup" })).toHaveLength(2);
+    const twice = list(
+      { name: "unobtainium", qty: 11, unit: "oz" },
+      { name: "unobtainium", qty: 2, unit: "tbsp" },
+      { name: "unobtainium", qty: 1, unit: "tbsp" },
+    );
+    expect(twice).toEqual([
+      { name: "unobtainium", qty: 11, unit: "oz" },
+      { name: "unobtainium", qty: 3, unit: "tbsp" },
+    ]);
+  });
+
   it("lists a food again when the earlier one is already ticked off, and ignores blank names", () => {
-    const listed = addToShopping(emptyData(), [{ name: "bread" }]).data;
+    const listed = addToShopping(emptyData(), [{ name: "bread" }], null).data;
     const ticked = setShoppingDone(listed, listed.shopping[0]?.id ?? "", true);
-    expect(addToShopping(ticked, [{ name: "bread" }, { name: "  " }]).data.shopping).toHaveLength(2);
+    expect(addToShopping(ticked, [{ name: "bread" }, { name: "  " }], null).data.shopping).toHaveLength(2);
   });
 
   it("ticks, unticks and removes items", () => {
-    const data = addToShopping(emptyData(), [{ name: "eggs" }, { name: "milk" }]).data;
+    const data = addToShopping(emptyData(), [{ name: "eggs" }, { name: "milk" }], null).data;
     const [eggs, milk] = data.shopping;
     const ticked = setShoppingDone(data, eggs?.id ?? "", true);
     expect(toBuyCount(ticked.shopping)).toBe(1);
@@ -161,18 +208,29 @@ describe("putting what was bought in the pantry", () => {
   it("adds amounts in the same unit, keeps an untracked food untracked, and adds new foods", () => {
     const pantry = [{ name: "rice", qty: 500, unit: "g" as const }, { name: "garlic" }];
     expect(
-      stockUp(pantry, [
-        { name: "Rice", qty: 1000, unit: "g" },
-        { name: "garlic", qty: 3, unit: "clove" },
-        { name: "eggs", qty: 6, unit: "" },
-      ]),
+      stockUp(
+        pantry,
+        [
+          { name: "Rice", qty: 1000, unit: "g" },
+          { name: "garlic", qty: 3, unit: "clove" },
+          { name: "eggs", qty: 6, unit: "" },
+        ],
+        null,
+      ),
     ).toEqual([{ name: "rice", qty: 1500, unit: "g" }, { name: "garlic" }, { name: "eggs", qty: 6, unit: "" }]);
   });
 
+  it("adds up what was bought and what was there across units", () => {
+    const pantry = [{ name: "pasta", qty: 500, unit: "g" as const }];
+    expect(stockUp(pantry, [{ name: "pasta", qty: 1, unit: "cup" }], tinyFoodDb())).toEqual([
+      { name: "pasta", qty: 605, unit: "g" },
+    ]);
+  });
+
   it("moves only the ticked items, and takes them off the list", () => {
-    let data = addToShopping(emptyData(), [{ name: "eggs", qty: 6, unit: "" }, { name: "milk" }]).data;
+    let data = addToShopping(emptyData(), [{ name: "eggs", qty: 6, unit: "" }, { name: "milk" }], null).data;
     data = setShoppingDone(data, data.shopping[0]?.id ?? "", true);
-    const after = putTickedInPantry(data);
+    const after = putTickedInPantry(data, null);
     expect(after.pantry.items).toEqual([{ name: "eggs", qty: 6, unit: "" }]);
     expect(after.shopping.map((item) => item.name)).toEqual(["milk"]);
   });

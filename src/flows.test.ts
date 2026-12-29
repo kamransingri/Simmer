@@ -701,6 +701,20 @@ describe("sorting and filtering My recipes", () => {
   });
 });
 
+describe("the shopping list", () => {
+  it("keeps the full amount when a food is needed in two units", async () => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    await openApp("#/shopping");
+    find<HTMLInputElement>('[data-form="shopping-add"] [name="items"]').value = "flour 2 cup";
+    await submit('[data-form="shopping-add"]');
+    find<HTMLInputElement>('[data-form="shopping-add"] [name="items"]').value = "flour 8 tbsp";
+    await submit('[data-form="shopping-add"]');
+    expect(document.querySelectorAll(".shop-row")).toHaveLength(1);
+    expect(find(".shop-row").textContent).toContain("2 ½ cup");
+    expect(find(".toast").textContent).toContain("added together");
+  });
+});
+
 describe("sharing the shopping list", () => {
   beforeEach(async () => {
     localStorage.setItem("mise.tipsSeen", "1");

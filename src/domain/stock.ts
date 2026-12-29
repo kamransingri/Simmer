@@ -1,4 +1,4 @@
-import { type FoodDb, gramsFor } from "./nutrition";
+import { amountFromGrams, type FoodDb, gramsFor } from "./nutrition";
 import { round } from "./text";
 import type { PantryItem } from "./types";
 import { inUnitSystem, type UnitSystem } from "./unitSystem";
@@ -98,6 +98,30 @@ export function pantryEntriesFrom(food: string, amount: string, unit: string): P
   if (!read) return splitPantryInput(food);
   const name = parsePantryEntry(food)?.name;
   return name ? [{ name, qty: read.qty, unit: read.unit }] : [];
+}
+
+/** An amount of a food: how much, in which unit, and any words that say its size ("large"). */
+type FoodAmount = { qty: number; unit: Unit; note?: string };
+
+/**
+ * Two amounts of one food added up, in the unit of the larger one: 1 kg and 250 g make 1.25 kg. Cups and grams are
+ * added using what the food weighs in the nutrition data. Null when that isn't known, so no total is guessed.
+ */
+export function addAmounts(name: string, a: FoodAmount, b: FoodAmount, foods: FoodDb | null): FoodAmount | null {
+  if (a.unit === b.unit) return { ...a, qty: a.qty + b.qty };
+  const [unitA, unitB] = [UNITS[a.unit], UNITS[b.unit]];
+  if (unitA.kind === unitB.kind && (unitA.kind === "weight" || unitA.kind === "volume")) {
+    const [baseA, baseB] = [a.qty * unitA.factor, b.qty * unitB.factor];
+    const larger = baseA >= baseB ? a : b;
+    return { ...larger, qty: (baseA + baseB) / UNITS[larger.unit].factor };
+  }
+  const food = foods?.match(name);
+  if (!food) return null;
+  const [weightA, weightB] = [a, b].map((amount) => gramsFor({ note: "", ...amount, name }, food));
+  if (!weightA || !weightB || weightA.estimated || weightB.estimated) return null;
+  const larger = weightA.grams >= weightB.grams ? a : b;
+  const qty = amountFromGrams({ note: "", ...larger, name }, food, weightA.grams + weightB.grams);
+  return qty === null ? null : { ...larger, qty };
 }
 
 /** How many grams of the item are on hand, or null when no amount is kept or it cannot be converted. */
