@@ -1,5 +1,6 @@
 import { commit, ensureFoods, foundRecipes, getData, getFoodDb, render, toast, withUserPhoto } from "../app";
 import { cuisineOf } from "../domain/cuisines";
+import { todayString } from "../domain/daily";
 import { MACROS, type Macro, type MacroLevel, type MacroShares } from "../domain/macros";
 import type { FoodDb } from "../domain/nutrition";
 import { type PantryMatch, rankByPantry } from "../domain/pantry";
@@ -22,6 +23,7 @@ import { stockKey } from "../domain/stock";
 import { MAX_SUGGESTIONS } from "../domain/suggestions";
 import { searchByTitle } from "../domain/titleSearch";
 import type { Course, Diet, PantryItem, Recipe } from "../domain/types";
+import { useSoonFirst } from "../domain/useBy";
 import { currentRoute, goTo } from "../router";
 import { searchMeals } from "../services/mealdb";
 import { loadSearchData as loadAllRecipes, type SearchData } from "../services/searchData";
@@ -198,14 +200,15 @@ async function runSearch(): Promise<void> {
 let ranking: { matches: Recipe[]; key: string; foods: FoodDb | null; ranked: PantryMatch[] } | null = null;
 
 /**
- * The results ranked by the pantry plus today's foods: fewest missing or short ingredients first. Only recipes that
- * use at least one of the foods are kept.
+ * The results ranked by the pantry plus today's foods: a few that use foods to use soon, then fewest missing or short
+ * ingredients first. Only recipes that use at least one of the foods are kept.
  */
 function rankedByPantry(): PantryMatch[] {
   const { pantry, recipes } = getData();
   const items = [...pantry.items, ...state.today];
   const foods = getFoodDb();
-  const key = JSON.stringify([items, pantry.assumeBasics]);
+  const today = todayString(); // use-by dates come closer overnight
+  const key = JSON.stringify([items, pantry.assumeBasics, today]);
   if (ranking?.matches !== state.matches || ranking.key !== key || ranking.foods !== foods) {
     const ranked = rankByPantry(state.matches, items, {
       assumeBasics: pantry.assumeBasics,
@@ -213,7 +216,7 @@ function rankedByPantry(): PantryMatch[] {
       preferredIds: new Set(recipes.map((recipe) => recipe.id)),
       foods,
     });
-    ranking = { matches: state.matches, key, foods, ranked };
+    ranking = { matches: state.matches, key, foods, ranked: useSoonFirst(ranked, items, today) };
   }
   return ranking.ranked;
 }

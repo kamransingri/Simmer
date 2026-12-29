@@ -384,6 +384,8 @@ export interface PantryMatch {
   usedItems: string[];
   /** Ingredients covered only by a general pantry food, and which one: the pantry's "fish" for the recipe's salmon. */
   standIns: { ingredient: Ingredient; item: string }[];
+  /** The foods to use soon that it uses, when it was put first for them. */
+  useSoon?: PantryItem[];
 }
 
 export interface PantryOptions {
@@ -687,7 +689,7 @@ export function planUseUp(recipe: Recipe, factor: number, stock: PantryItem[], f
       continue;
     }
     const { left, hadLess } = result;
-    const after: PantryItem | null = left === null ? null : { name: holder.name, qty: left, unit: holder.unit ?? "" };
+    const after: PantryItem | null = left === null ? null : { ...holder, qty: left, unit: holder.unit ?? "" };
 
     if (after) working.set(holder.name, after);
     else working.delete(holder.name);

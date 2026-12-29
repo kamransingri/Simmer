@@ -616,6 +616,8 @@ describe("Pantry screen", () => {
   ];
   const view = (changes: Partial<PantryView> = {}): PantryView => ({
     items,
+    today: "2026-12-29",
+    soon: [],
     groups: groupPantry(items, tinyFoodDb()),
     filter: "",
     folded: new Set(),
@@ -667,7 +669,9 @@ describe("Pantry screen", () => {
 
   it("changes a food's amount in its row, and removes a food", () => {
     const html = pantryPage(view());
-    expect(html).toContain('data-action="edit-pantry-item" data-name="pasta" aria-label="Change the amount of pasta"');
+    expect(html).toContain(
+      'data-action="edit-pantry-item" data-name="pasta" aria-label="Change the amount or use-by date of pasta"',
+    );
     expect(html).toContain('data-action="remove-pantry" data-name="garlic"');
     const editing = pantryPage(view({ editing: "pasta" }));
     expect(editing).toContain('data-form="pantry-edit" data-name="pasta"');

@@ -206,6 +206,25 @@ describe("the pantry", () => {
     expect(matchCardText("Baked Cod")).toContain("Using your fish for the cod");
   });
 
+  it("shows pantry items with a use-by date soon at the top, and recipes that use them first", async () => {
+    await openApp("#/pantry");
+    await type('[data-form="pantry-add"] input[name="items"]', "pasta, garlic, fish");
+    await submit('[data-form="pantry-add"]');
+    expect(document.querySelector(".use-soon")).toBeNull();
+    await click('[data-action="edit-pantry-item"][data-name="fish"]');
+    find<HTMLInputElement>('[data-form="pantry-edit"] [name="useBy"]').value = shiftDate(todayString(), 1);
+    await submit('[data-form="pantry-edit"]');
+    await openApp("#/pantry"); // still there after a reload
+    expect(find(".use-soon").textContent).toMatch(/Use soon\s*1[\s\S]*fish\s*Use by tomorrow/);
+    expect(find("#pantry-list").firstElementChild?.className).toBe("use-soon");
+
+    await click('[data-action="cook-with-pantry"]');
+    await vi.waitFor(() => expect(cardTitles()).toContain("Garlic Pasta"));
+    expect(find("h3.group").textContent).toBe("Use soon");
+    expect(["Salmon Teriyaki", "Baked Cod"]).toContain(cardTitles()[0]);
+    expect(find("a.match").textContent).toContain("Uses your fish (use by tomorrow)");
+  });
+
   it("with fish in the pantry, a shrimp recipe still counts the shrimp as missing, and fish sauce isn't covered", async () => {
     await openApp("#/pantry");
     await type('[data-form="pantry-add"] input[name="items"]', "fish, garlic");

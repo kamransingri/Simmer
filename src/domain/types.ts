@@ -87,6 +87,8 @@ export interface PantryItem {
   /** How much is on hand, in `unit`. Left out when the amount is not tracked. */
   qty?: number;
   unit?: Unit;
+  /** The day to use it by, as "YYYY-MM-DD", when the person gave one. */
+  useBy?: string;
 }
 
 export interface Pantry {

@@ -178,7 +178,7 @@ export function addPantryItems(data: AppData, items: PantryItem[]): { data: AppD
     const index = pantryItems.findIndex((existing) => stockKey(existing.name) === stockKey(name));
     if (index >= 0) {
       if (item.qty !== undefined) {
-        pantryItems[index] = { name: (pantryItems[index] as PantryItem).name, qty: item.qty, unit: item.unit ?? "" };
+        pantryItems[index] = { ...(pantryItems[index] as PantryItem), qty: item.qty, unit: item.unit ?? "" };
         updated += 1;
       }
     } else if (pantryItems.length < MAX_PANTRY_ITEMS) {
@@ -191,13 +191,21 @@ export function addPantryItems(data: AppData, items: PantryItem[]): { data: AppD
 
 /** Sets the amount kept of one pantry food, or stops keeping one (null), so it counts as enough for any recipe. */
 export function setPantryAmount(data: AppData, name: string, amount: { qty: number; unit: Unit } | null): AppData {
-  const items = data.pantry.items.map((item) =>
-    item.name === name
-      ? amount
-        ? { name: item.name, qty: amount.qty, unit: amount.unit }
-        : { name: item.name }
-      : item,
-  );
+  const items = data.pantry.items.map((item) => {
+    if (item.name !== name) return item;
+    const { qty: _qty, unit: _unit, ...rest } = item;
+    return amount ? { ...rest, qty: amount.qty, unit: amount.unit } : rest;
+  });
+  return { ...data, pantry: { ...data.pantry, items } };
+}
+
+/** Sets the day to use one pantry food by, or takes it away (null). */
+export function setPantryUseBy(data: AppData, name: string, useBy: string | null): AppData {
+  const items = data.pantry.items.map((item) => {
+    if (item.name !== name) return item;
+    const { useBy: _useBy, ...rest } = item;
+    return useBy ? { ...rest, useBy } : rest;
+  });
   return { ...data, pantry: { ...data.pantry, items } };
 }
 
@@ -331,7 +339,8 @@ function cleanPantryItem(value: unknown): PantryItem | null {
   const name = item.name.trim();
   const hasAmount = typeof item.qty === "number" && Number.isFinite(item.qty) && item.qty > 0;
   const unit = UNIT_OPTIONS.find((candidate) => candidate === item.unit) ?? "";
-  return hasAmount ? { name, qty: item.qty, unit } : { name };
+  const useBy = typeof item.useBy === "string" && isDateString(item.useBy) ? { useBy: item.useBy } : {};
+  return hasAmount ? { name, qty: item.qty, unit, ...useBy } : { name, ...useBy };
 }
 
 /** The shopping list as saved: each item a food (with an amount, as in the pantry), its id, and whether it is ticked. */

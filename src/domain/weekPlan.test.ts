@@ -71,6 +71,24 @@ describe("Plan my week for me", () => {
     expect(week.meals[0]).toMatchObject({ recipe: { title: "Egg pasta" }, why: "You have everything for it" });
   });
 
+  it("cooks a food with a use-by date coming up in time, and only once", () => {
+    const pies = ["Egg pie", "Egg curry"].map((title) => dinner(title, ["egg", `${title} spice`, "leek", "kale"]));
+    const plan = (useBy?: string) =>
+      planWeek(
+        input([...eight, ...pies], {
+          pantry: {
+            items: [{ name: "egg", ...(useBy ? { useBy } : {}) }, ...["fooda", "foodb"].map((name) => ({ name }))],
+            assumeBasics: true,
+          },
+        }),
+      ).meals;
+    const why = (meals: ReturnType<typeof plan>) => meals.map((meal) => (meal.kind === "recipe" ? meal.why : ""));
+    const dated = why(plan("2026-12-29"));
+    expect(dated.filter((text) => text.includes("Uses your egg by Tue, Dec 29"))).toHaveLength(1);
+    expect(dated.slice(0, 2).some((text) => text.includes("Uses your egg"))).toBe(true);
+    expect(why(plan("2026-12-27")).join()).not.toContain("Uses your"); // past its date
+  });
+
   it("doesn't count the same pantry food for two dinners", () => {
     const recipes = ["One", "Two"].map((title) =>
       makeRecipe(title, [ingredient("egg", 2)], { id: title, servings: 1 }),

@@ -1,9 +1,11 @@
 import { commit, commitWithUndo, ensureFoods, getData, getFoodDb, render, toast } from "../app";
 import { confirmAction } from "../confirm";
+import { isDateString, todayString } from "../domain/daily";
 import { groupPantry } from "../domain/pantryKinds";
 import { toBuyCount } from "../domain/shopping";
-import { addPantryItems, clearPantry, removePantryItem, setPantryAmount } from "../domain/state";
+import { addPantryItems, clearPantry, removePantryItem, setPantryAmount, setPantryUseBy } from "../domain/state";
 import { readAmount } from "../domain/stock";
+import { splitUseSoon } from "../domain/useBy";
 import { type PantryView, pantryListHtml, pantryPage } from "../views/pantry";
 import type { PageController } from "./page";
 import { focusAddBox, readAddForm } from "./pantryInput";
@@ -19,9 +21,13 @@ const ui = {
 function viewData(): PantryView {
   const { items } = getData().pantry;
   const foods = getFoodDb();
+  const today = todayString();
+  const { soon, rest } = splitUseSoon(items, today);
   return {
     items,
-    groups: foods ? groupPantry(items, foods) : null,
+    today,
+    soon,
+    groups: foods ? groupPantry(rest, foods) : null,
     filter: ui.filter,
     folded: ui.folded,
     editing: ui.editing,
@@ -102,9 +108,15 @@ export const pantryController: PageController = {
         toast(amount.error);
         return;
       }
-      commit(setPantryAmount(getData(), name, amount));
+      const dateBox = form.elements.namedItem("useBy") as HTMLInputElement;
+      // A half-typed date reads as empty, which would take the old one away without saying so.
+      if (dateBox.validity?.badInput || (dateBox.value && !isDateString(dateBox.value))) {
+        toast("Enter the whole use-by date, or clear it.");
+        return;
+      }
+      commit(setPantryUseBy(setPantryAmount(getData(), name, amount), name, dateBox.value || null));
       ui.editing = null;
-      toast(amount ? "Amount updated" : "Amount removed");
+      toast(`Updated ${name}`);
       render();
       return;
     }

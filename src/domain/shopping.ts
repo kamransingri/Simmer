@@ -203,6 +203,7 @@ export function stockUp(pantryItems: PantryItem[], bought: PantryItem[], foods: 
     } else if (existing.qty !== undefined) {
       items[index] = {
         name: existing.name,
+        ...(existing.useBy ? { useBy: existing.useBy } : {}),
         ...(together(existing, food, foods) ?? { qty: food.qty, unit: food.unit ?? "" }),
       };
     }

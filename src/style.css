@@ -2295,8 +2295,43 @@ a.toast-undo {
   gap: var(--space-2);
   width: 100%;
 }
+/* On a line of its own, since the boxes beside it would squeeze it to one letter a line. */
+.pantry-edit .pantry-name {
+  flex: 1 0 100%;
+  font-weight: 600;
+}
 .pantry-edit input {
   width: 100px;
+}
+.pantry-edit select {
+  width: 120px;
+}
+.pantry-date {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pantry-date input {
+  width: 160px;
+}
+.use-by {
+  display: block;
+  color: var(--muted);
+}
+.use-by.due {
+  color: var(--accent);
+  font-weight: 600;
+}
+.use-soon {
+  margin: var(--space-2) 0 var(--space-3);
+}
+.use-soon h3 {
+  margin: 0;
+  padding: 10px var(--space-1);
+  font-size: var(--text-base);
+}
+.use-soon .pantry-row {
+  padding-left: var(--space-1);
 }
 
 /* A message right under the form it answers: what was just done, or why it could not be. */

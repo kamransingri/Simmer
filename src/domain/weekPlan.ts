@@ -9,7 +9,7 @@ import { checkAllergens } from "./allergens";
 import { MAX_COOK_DAYS } from "./batches";
 import { usableMinutes } from "./cookTime";
 import { cuisineOf } from "./cuisines";
-import { shiftDate } from "./daily";
+import { shiftDate, shortDay } from "./daily";
 import { mealsOf, ruleFor } from "./dayRules";
 import { dietFit } from "./diet";
 import { type DishTraits, dishTraits, isBestFresh, isBreakfast, isFullMeal, sharedTraits } from "./dishTraits";
@@ -24,6 +24,7 @@ import { servingsKnown } from "./servings";
 import { stockKey } from "./stock";
 import { isFiledAsDinner, MIN_DINNER_INGREDIENTS, pantryReason } from "./tonight";
 import type { AppData, Goals, MealTime, PantryItem, Profile, Recipe } from "./types";
+import { isUseSoon } from "./useBy";
 
 /** The choices for this one week, on top of the person's profile and their usual week. */
 export interface WeekOptions {
@@ -439,6 +440,8 @@ function fillWeek(input: WeekInput, keep: ReadonlyMap<string, string>, avoid: Re
   let stock = data.pantry.items;
   /** What the meals so far use, so later ones can share it and less goes to waste. */
   const cooking = new Set<string>();
+  /** The pantry foods with a use-by date coming up that a meal already uses. */
+  const usedInTime = new Set<string>();
   const repeats = new Set<string>();
   // The pots with the fewest choices are filled first, so an easy day doesn't take the one recipe a strict day can have.
   const order = [...pots].sort((a, b) => (choicesFor.get(a)?.length ?? 0) - (choicesFor.get(b)?.length ?? 0));
@@ -492,6 +495,12 @@ function fillWeek(input: WeekInput, keep: ReadonlyMap<string, string>, avoid: Re
     const mixed = varied.filter((recipe) => !isOverdone(recipe));
     const tiers = [mixed.filter(inQuota), mixed, varied, free];
 
+    const usesSoon = (recipe: Recipe) =>
+      stock.filter(
+        (item) =>
+          isUseSoon(item, first.date) && !usedInTime.has(item.name) && matchFor(recipe).usedItems.includes(item.name),
+      );
+
     const score = (recipe: Recipe) => {
       const match = matchFor(recipe);
       const covered = match.needed ? match.have / match.needed : 0;
@@ -501,6 +510,8 @@ function fillWeek(input: WeekInput, keep: ReadonlyMap<string, string>, avoid: Re
       return (
         (options.usePantry ? 8 : 3) * covered +
         (complete ? 1 : 0) +
+        // More than having everything for another dish, whose food can wait.
+        (usesSoon(recipe).length ? 4.5 : 0) +
         (recipe.rating ? (recipe.rating - 3) * 0.4 : 0) +
         (data.profile.favoriteCuisines.includes(cuisineOf(recipe) ?? "") ? 0.5 : 0) +
         Math.min(shared, 3) * 0.25 -
@@ -544,10 +555,15 @@ function fillWeek(input: WeekInput, keep: ReadonlyMap<string, string>, avoid: Re
     addDish(best, pot);
     used.add(best.id);
     const match = matchFor(best);
+    const soon = usesSoon(best);
+    for (const item of soon) usedInTime.add(item.name);
     stock = afterCooking(stock, best, cookingFactor(best, toCook), foods);
     for (const item of best.ingredients) if (!isBasic(item.name)) cooking.add(stockKey(item.name));
     const cuisine = cuisineOf(best);
-    const why = [match.have ? pantryReason(match) : "", goalOf(best).reason].filter(Boolean).join(" · ");
+    const inTime = soon.map((item) => `${item.name} by ${shortDay(item.useBy ?? "")}`).join(" and ");
+    const why = [inTime ? `Uses your ${inTime}` : "", match.have ? pantryReason(match) : "", goalOf(best).reason]
+      .filter(Boolean)
+      .join(" · ");
     const otherwise =
       best.rating && best.rating >= 4
         ? `You gave it ${best.rating} stars`

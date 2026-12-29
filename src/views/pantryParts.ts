@@ -1,7 +1,9 @@
+import { todayString } from "../domain/daily";
 import { type PantryMatch, standInText } from "../domain/pantry";
 import { formatStock } from "../domain/stock";
 import type { PantryItem } from "../domain/types";
 import { type Unit, unitLabel } from "../domain/units";
+import { useByText } from "../domain/useBy";
 import { esc, recipeThumb, stockAmount, suggestBox } from "./common";
 
 /** The units offered beside an amount, most used first. No unit means a count ("eggs 12"). */
@@ -85,7 +87,10 @@ function matchCard(match: PantryMatch, savedIds: ReadonlySet<string>): string {
   const where = savedIds.has(recipe.id) ? `<span class="tag">In my recipes</span>` : "";
   // A food that stands in for another is named on its own line ("Using your fish for the salmon"), not twice.
   const standingIn = new Set(match.standIns.map(({ item }) => item));
-  const usedItems = match.usedItems.filter((item) => !standingIn.has(item));
+  const useSoon = match.useSoon ?? [];
+  const usedItems = match.usedItems.filter(
+    (item) => !standingIn.has(item) && !useSoon.some(({ name }) => name === item),
+  );
   return `<li><a class="match" href="${href}">
     <div class="thumb">${recipeThumb(recipe, "180px")}</div>
     <div class="match-body">
@@ -95,6 +100,7 @@ function matchCard(match: PantryMatch, savedIds: ReadonlySet<string>): string {
       ${match.missing.length ? `<p class="muted">Missing: ${shownMissing}${moreMissing}</p>` : ""}
       ${match.short.length ? `<p class="muted short">Not enough: ${shortLines}${moreShort}</p>` : ""}
       ${nothingWrong ? `<p class="muted ready">Nothing missing</p>` : ""}
+      ${useSoon.length ? `<p class="ready">Uses your ${useSoon.map(({ name, useBy = "" }) => `${esc(name)} (${esc(useByText(useBy, todayString()).replace("Use", "use"))})`).join(", ")}</p>` : ""}
       ${usedItems.length ? `<p class="muted">Uses your ${usedItems.slice(0, 6).map(esc).join(", ")}</p>` : ""}
       ${match.standIns.length ? `<p class="muted">Using ${esc(standInText(match.standIns))}</p>` : ""}
     </div></a></li>`;
@@ -106,9 +112,15 @@ function missingHeading(count: number): string {
   return `${count} ingredient${count === 1 ? "" : "s"} missing or short`;
 }
 
-/** Ranked recipes in groups: ready to cook, then 1, 2, 3 or more ingredients missing or short. */
+/** Ranked recipes in groups: those that use foods to use soon, ready to cook, then 1, 2, 3 or more ingredients missing or short. */
 export function pantryMatchesHtml(matches: readonly PantryMatch[], savedIds: ReadonlySet<string>): string {
   const groups: string[] = [];
+  const soon = matches.filter((match) => match.useSoon);
+  if (soon.length) {
+    groups.push(
+      `<h3 class="group">Use soon</h3><ul class="matches">${soon.map((match) => matchCard(match, savedIds)).join("")}</ul>`,
+    );
+  }
   let currentGroup = -1;
   let items = "";
   const closeGroup = () => {
@@ -116,6 +128,7 @@ export function pantryMatchesHtml(matches: readonly PantryMatch[], savedIds: Rea
     items = "";
   };
   for (const match of matches) {
+    if (match.useSoon) continue;
     const group = Math.min(match.missing.length + match.short.length, 3);
     if (group !== currentGroup) {
       closeGroup();
