@@ -61,16 +61,24 @@ describe("what a week of planned meals needs from the shop", () => {
     expect(week.items).toContainEqual({ name: "eggs", qty: 6, unit: "", forRecipe: label });
   });
 
-  it("leaves out, and names, a meal whose servings are not stated or whose recipe is gone, instead of guessing", () => {
+  it("counts the whole recipe, and names it, when its servings aren't stated, and leaves out one whose recipe is gone", () => {
     const unknown = { ...omelette, id: "own-Unknown", title: "Mystery Stew", servingsAssumed: true };
     const plans = [
       plan(unknown, "2026-11-11"),
       { ...plan(frittata, "2026-11-12"), recipeId: "own-gone", title: "Old Soup" },
     ];
     const week = missingForPlans(plans, [unknown, frittata], { items: [], assumeBasics: true }, null, label);
-    expect(week.items).toEqual([]);
-    expect(week.meals).toBe(0);
-    expect(week.skipped).toEqual(["Mystery Stew (servings not stated)", "Old Soup (no longer in My recipes)"]);
+    expect(week.items).toContainEqual({ name: "eggs", qty: 2, unit: "", forRecipe: label });
+    expect(week.meals).toBe(1);
+    expect(week.wholeRecipes).toEqual(["Mystery Stew"]);
+    expect(week.skipped).toEqual(["Old Soup (no longer in My recipes)"]);
+  });
+
+  it("lists what is at home beside what to buy", () => {
+    const pantry = { items: [{ name: "milk" }], assumeBasics: true };
+    const week = missingForPlans([plan(omelette, "2026-11-11")], [omelette], pantry, null, label);
+    expect(week.have).toEqual(["milk"]);
+    expect(week.items.map((item) => item.name)).toEqual(["eggs"]);
   });
 
   it("can tell that this week's meals are already on the list and not yet bought, so adding again would double them", () => {

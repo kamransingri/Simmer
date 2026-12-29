@@ -2567,6 +2567,96 @@ a.toast-undo {
   font-size: var(--text-md);
 }
 
+/* The week "Plan my week for me" suggests: each night's day beside its dinner. */
+.week-preview .cal-week-day {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.week-night {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+.week-night p {
+  margin: 0;
+}
+.week-dinner {
+  font-weight: 700;
+}
+.week-tools {
+  margin: var(--space-3) 0;
+}
+.week-panel {
+  margin-bottom: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-sm);
+}
+.week-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+.week-days,
+.week-buy {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.week-day-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  border: 0;
+  border-bottom: 1px solid var(--hairline);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.week-day-fields {
+  padding: var(--space-2) 0 var(--space-3);
+}
+.week-shopping {
+  margin-top: var(--space-4);
+}
+.week-shopping h4 {
+  margin: var(--space-3) 0 var(--space-1);
+}
+.week-buy {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  margin-bottom: var(--space-3);
+}
+/* How much of a recipe, or of the week, is at home: a bar with the same in words. */
+.have {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.have-bar {
+  flex: none;
+  width: 96px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: var(--surface-2);
+}
+.have-bar span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+}
+.have-words {
+  font-size: var(--text-sm);
+}
+
 /* "Suggest goals for me" on the profile: the aim, body and activity, then the goals they come to. */
 .goal-helper {
   display: flex;

@@ -3,6 +3,7 @@ import { isTextSize, isTheme } from "./appearance";
 import { cleanBody } from "./bodyGoals";
 import { cuisineName } from "./cuisines";
 import { cleanNote, isDateString } from "./daily";
+import { cleanDayRules } from "./dayRules";
 import { DIETS } from "./diet";
 import { cleanDislike, MAX_DISLIKES } from "./dislikes";
 import { GOALS } from "./goals";
@@ -452,10 +453,12 @@ function cleanPlans(value: unknown): PlannedMeal[] {
 /** Saved settings, with the default for anything missing or unknown. */
 function cleanSettings(value: unknown): Settings {
   const saved = (value ?? {}) as Partial<Record<keyof Settings, unknown>>;
+  const dayRules = cleanDayRules(saved.dayRules);
   return {
     units: isUnitSystem(saved.units) ? saved.units : DEFAULT_UNIT_SYSTEM,
     theme: isTheme(saved.theme) ? saved.theme : "system",
     textSize: isTextSize(saved.textSize) ? saved.textSize : "normal",
+    ...(dayRules ? { dayRules } : {}),
   };
 }
 

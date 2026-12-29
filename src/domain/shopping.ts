@@ -1,5 +1,5 @@
 import type { FoodDb } from "./nutrition";
-import { recipeGaps } from "./pantry";
+import { matchPantry, recipeGaps } from "./pantry";
 import { servingsKnown } from "./servings";
 import { newId } from "./state";
 import { stockKey } from "./stock";
@@ -46,18 +46,27 @@ export function missingForRecipe(
   ];
 }
 
-/** What a week of planned meals needs from the shop, how many meals it covers, and the meals left out and why. */
+/** What tells one line of a week's shopping from another: the food, and its unit. */
+export const shoppingKey = (item: Pick<PantryItem, "name" | "unit">): string =>
+  `${stockKey(item.name)}|${item.unit ?? ""}`;
+
+/** What a week of planned meals needs: what to buy, what is at home, and how sure the amounts are. */
 export interface PlansShopping {
   items: NewShoppingItem[];
+  /** The ingredients the pantry already covers. */
+  have: string[];
   meals: number;
+  /** Meals counted at the whole recipe's amounts, because it doesn't say how many it serves. */
+  wholeRecipes: string[];
+  /** Meals left out because their recipe is gone. */
   skipped: string[];
 }
 
 /**
  * What to buy for several planned meals together, each at its planned servings. The same ingredient in several
  * meals is added up first and compared with the pantry once, so three eggs at home do not count as enough for two
- * meals that need two each. A meal whose recipe does not state its servings, or is no longer saved, is left out and
- * named rather than guessed. Every item is listed for `label` ("Meals for Nov 11 – 17").
+ * meals that need two each. A recipe that does not state its servings can't be scaled, so the whole recipe is counted
+ * and the meal is named; one that is no longer saved is left out and named. Every item is listed for `label` ("Meals for Nov 11 – 17").
  */
 export function missingForPlans(
   plans: PlannedMeal[],
@@ -68,6 +77,7 @@ export function missingForPlans(
 ): PlansShopping {
   const needed = new Map<string, Ingredient>();
   const skipped: string[] = [];
+  const wholeRecipes: string[] = [];
   let meals = 0;
   for (const plan of plans) {
     const recipe = recipes.find((candidate) => candidate.id === plan.recipeId);
@@ -75,15 +85,12 @@ export function missingForPlans(
       skipped.push(`${plan.title} (no longer in My recipes)`);
       continue;
     }
-    if (!servingsKnown(recipe)) {
-      skipped.push(`${plan.title} (servings not stated)`);
-      continue;
-    }
+    if (!servingsKnown(recipe)) wholeRecipes.push(plan.title);
     meals += 1;
-    const factor = plan.servings / recipe.servings;
+    const factor = servingsKnown(recipe) ? plan.servings / recipe.servings : 1;
     for (const ingredient of recipe.ingredients) {
       // Amounts add up only within one unit; "1 cup" and "200 g" of rice stay separate lines.
-      const key = `${stockKey(ingredient.name)}|${ingredient.unit}`;
+      const key = shoppingKey(ingredient);
       const earlier = needed.get(key);
       const qty = ingredient.qty * factor;
       needed.set(key, earlier ? { ...earlier, qty: earlier.qty + qty } : { ...ingredient, qty });
@@ -97,7 +104,9 @@ export function missingForPlans(
     steps: [],
     source: "own",
   };
-  return { items: missingForRecipe(week, 1, pantry, foods), meals, skipped };
+  const { covered } = matchPantry(week, pantry.items, { assumeBasics: pantry.assumeBasics, foods });
+  const have = [...new Map(covered.map((ingredient) => [stockKey(ingredient.name), ingredient.name])).values()];
+  return { items: missingForRecipe(week, 1, pantry, foods), have, meals, wholeRecipes, skipped };
 }
 
 /** True when items listed for `label` are still waiting to be bought, so adding that week again would double them. */

@@ -325,6 +325,10 @@ function readings(ingredientName: string): Set<string>[] {
   });
 }
 
+/** Whether a food is fish, by any name ("cod", "salmon fillets", "fish"). Shellfish isn't. */
+export const namesFish = (name: string): boolean =>
+  foodWords(name).some((word) => word === "fish" || FISH_KINDS.has(word));
+
 /** A reading with its fish named only as "fish": "salmon fillet" becomes "fish fillet". Null when it names no fish. */
 function asAnyFish(reading: Set<string>): Set<string> | null {
   if (![...reading].some((word) => FISH_KINDS.has(word))) return null;
@@ -370,6 +374,8 @@ export interface PantryMatch {
   have: number;
   /** The ingredients that count toward the recipe (not optional, to-taste, or an assumed basic). */
   needed: number;
+  /** Ingredients the pantry fully covers. */
+  covered: Ingredient[];
   /** Ingredients with nothing in the pantry. */
   missing: Ingredient[];
   /** Ingredients the pantry has some of, but fewer than the recipe needs. */
@@ -489,6 +495,7 @@ function coverage(
   options: Pick<PantryOptions, "assumeBasics" | "foods">,
 ): PantryMatch {
   const needed = neededIngredients(recipe, options.assumeBasics);
+  const covered: Ingredient[] = [];
   const missing: Ingredient[] = [];
   const short: ShortIngredient[] = [];
   const used = new Set<string>();
@@ -511,12 +518,13 @@ function coverage(
       short.push({ ingredient, haveQty });
       continue;
     }
+    covered.push(ingredient);
     for (const { item } of found) used.add(item.name);
     const first = found[0];
     if (first && found.every(({ how }) => how === "stands-in")) standIns.push({ ingredient, item: first.item.name });
   }
   const have = needed.length - missing.length - short.length;
-  return { recipe, have, needed: needed.length, missing, short, usedItems: [...used], standIns };
+  return { recipe, have, needed: needed.length, covered, missing, short, usedItems: [...used], standIns };
 }
 
 /**
@@ -535,6 +543,13 @@ export function standInText(standIns: PantryMatch["standIns"]): string {
 
 const prepare = (pantryItems: PantryItem[]): PreparedItem[] =>
   pantryItems.map((item) => ({ item, words: new Set(foodWords(item.name)) }));
+
+/** How the pantry covers one recipe, including one it has nothing for. */
+export const matchPantry = (
+  recipe: Recipe,
+  pantryItems: PantryItem[],
+  options: Pick<PantryOptions, "assumeBasics" | "foods">,
+): PantryMatch => coverage(recipe, prepare(pantryItems), options);
 
 /**
  * What the pantry lacks for one recipe: the ingredients it has none of, and those it has too little of. Optional and

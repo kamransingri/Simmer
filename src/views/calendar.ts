@@ -3,6 +3,7 @@ import { formatCount } from "../domain/quickAdd";
 import type { MealTime } from "../domain/types";
 import { esc, header, pageHead } from "./common";
 import { emptyState } from "./emptyState";
+import { type WeekPreview, type WeekShopping, weekPreviewHtml, weekShoppingHtml } from "./weekPlan";
 
 /** A meal planned for a day, as the calendar and Today show it. */
 export interface PlanRow {
@@ -71,8 +72,12 @@ export interface CalendarView {
   /** The meal and servings the next recipe picked is planned for. */
   meal: MealTime | "";
   servings: number;
-  /** How many meals are planned in the week shown, from today on, for "Add this week's meals" to the shopping list. */
-  weekMealsAhead: number;
+  /** What the meals planned in the week shown need, from today on; null when none are planned. */
+  shopping: WeekShopping | null;
+  /** Whether the week shown has days ahead that can be planned. */
+  canPlanWeek?: boolean;
+  /** The week being suggested, shown in place of the calendar until it is accepted or cancelled. */
+  preview?: WeekPreview | null;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -114,14 +119,11 @@ function stepper(label: string, unit: "week" | "month", atToday: boolean): strin
 }
 
 function weekPanel(view: CalendarView): string {
-  const meals = view.weekMealsAhead;
-  const shop = meals
-    ? `<div class="shop-add"><button type="button" class="btn" data-action="shop-week">🛒 Add ${meals === 1 ? "this week's meal" : `this week's ${meals} meals`} to my shopping list</button></div>`
-    : "";
   return `<section class="panel cal-month" aria-label="${esc(view.weekLabel)}">
         ${stepper(view.isThisWeek ? "Next 7 days" : view.weekLabel, "week", view.isThisWeek)}
+        ${view.canPlanWeek ? `<div class="shop-add"><button type="button" class="btn primary" data-action="week-plan">Plan my week for me</button></div>` : ""}
         ${weekListHtml(view)}
-        ${shop}
+        ${view.shopping ? weekShoppingHtml(view.shopping, true) : ""}
       </section>`;
 }
 
@@ -258,7 +260,7 @@ export function calendarPage(view: CalendarView): string {
   return `${header("calendar")}<main class="page calendar">
     ${pageHead({ title: "Calendar", subtitle: "Plan meals ahead; Today reminds you on the day.", action: modeSwitch(view.mode) })}
     <div class="cal-layout">
-      ${view.mode === "week" ? weekPanel(view) : monthPanel(view)}
+      ${view.preview ? weekPreviewHtml(view.preview) : view.mode === "week" ? weekPanel(view) : monthPanel(view)}
       <section class="panel cal-dayplan" id="cal-dayplan">
         <h2>${esc(view.selectedLabel)}</h2>
         ${plans}

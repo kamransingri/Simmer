@@ -190,6 +190,19 @@ export interface AppData {
   leftovers: Leftover[];
 }
 
+/** What one day of the week allows for dinner when a week is planned; anything left out is open. */
+export interface DayRule {
+  /** Never plan a dinner on this day. */
+  skip?: true;
+  /** Only recipes whose step times add up to less than this. */
+  maxMinutes?: number;
+  food?: "vegetarian" | "meat-or-fish";
+  servings?: number;
+}
+
+/** The rules by day of the week, "0" (Sunday) to "6"; a day without one is open to anything. */
+export type DayRules = Partial<Record<string, DayRule>>;
+
 /** Choices that change how the app shows things, set on the Settings page. */
 export interface Settings {
   /** Whether amounts show in US units, metric, or as each recipe wrote them. */
@@ -198,4 +211,6 @@ export interface Settings {
   theme: Theme;
   /** How big text is on every screen. */
   textSize: TextSize;
+  /** The person's usual week, set on the Calendar for "Plan my week for me". */
+  dayRules?: DayRules;
 }

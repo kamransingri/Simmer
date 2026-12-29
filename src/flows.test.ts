@@ -753,6 +753,155 @@ describe("sharing the shopping list", () => {
   });
 });
 
+describe("Plan my week for me", () => {
+  const saved = Array.from(
+    { length: 8 },
+    (_, index): Recipe => ({
+      id: `own-${index}`,
+      title: `Dinner ${index}`,
+      servings: 2,
+      ingredients: [{ name: `food${"abcdefgh"[index]}`, qty: 1, unit: "", note: "" }],
+      steps: ["Cook it."],
+      source: "own",
+    }),
+  );
+  const foods = {
+    groups: ["Beverages"],
+    foods: [[2, "Beverages, coffee, brewed", 0, [1, 0.1, 0, 0, 0, 0, 2, 49, 2, 0, 0, 0], [[8, "fl oz", 237]]]],
+  };
+
+  beforeEach(() => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("foods.json") ? Response.json(foods) : new Response("", { status: 404 }),
+      ),
+    );
+  });
+
+  const dinners = () => [...document.querySelectorAll(".week-dinner")].map((dinner) => dinner.textContent?.trim());
+  const open = async (recipes: Recipe[]) => {
+    persistData(localStorage, recipes.reduce(saveRecipe, emptyData()));
+    await openApp("#/calendar");
+    await click('[data-action="week-plan"]');
+    await vi.waitFor(() => expect(dinners().length).toBeGreaterThan(0));
+  };
+
+  it("shows seven dinners, swaps one I don't want, and saves nothing until I accept", async () => {
+    await open(saved);
+    const first = dinners();
+    expect(new Set(first).size).toBe(7);
+    await click('[data-action="week-swap"]');
+    expect(dinners()[0]).not.toBe(first[0]);
+    expect(dinners().slice(1)).toEqual(first.slice(1));
+    expect(localStorage.getItem("mise.v1")).not.toContain('"meal":"dinner"');
+
+    const chosen = dinners();
+    await click('[data-action="week-accept"]');
+    expect(find(".toast").textContent).toContain("Planned 7 dinners");
+    await openApp("#/calendar");
+    expect([...document.querySelectorAll(".cal-week-meals a")].map((link) => link.textContent)).toEqual(chosen);
+
+    // One tap puts what's missing on the shopping list.
+    await click('[data-action="shop-week"]');
+    expect(find(".toast").textContent).toContain("Added 7 items for 7 meals");
+  });
+
+  it("cancels without planning anything", async () => {
+    await open(saved);
+    await click('[data-action="week-cancel"]');
+    expect(dinners()).toEqual([]);
+    expect(screen()).toContain("Nothing planned");
+  });
+
+  it("fills what it can and says so when there aren't enough saved recipes for seven dinners", async () => {
+    await open(saved.slice(0, 2));
+    expect(dinners()).toHaveLength(2);
+    expect(screen()).toContain("5 nights are still empty");
+  });
+
+  describe("with new recipes", () => {
+    const fresh = Array.from({ length: 6 }, (_, index) => ({
+      id: `mealdb-10${index}`,
+      title: `New dish ${index}`,
+      servings: 4,
+      servingsAssumed: true,
+      ingredients: ["leek", "kale", "corn", "beet", index === 0 ? "peanuts" : "peas"].map((name) => ({
+        name,
+        qty: 1,
+        unit: "" as const,
+        note: "",
+      })),
+      steps: [index === 1 ? "Fry for 15 minutes." : "Bake for 50 minutes."],
+      source: "mealdb" as const,
+      category: "Vegetarian",
+      area: index === 2 ? "Thai" : "French",
+    }));
+    beforeEach(() => void recipes.push(...(fresh as typeof recipes)));
+    afterEach(() => void recipes.splice(-fresh.length));
+
+    const pick = async (selector: string, value: string) => {
+      const box = find(selector) as HTMLInputElement;
+      box.value = value;
+      box.dispatchEvent(new Event("change", { bubbles: true }));
+      await Promise.resolve();
+    };
+
+    it("suggests new recipes beside my saved ones, and saves those I accept to My recipes", async () => {
+      await open(saved.slice(0, 2));
+      expect(dinners()).toHaveLength(7);
+      expect(document.querySelectorAll(".week-night .tag")).toHaveLength(5);
+      await click('[data-action="week-accept"]');
+      expect(find(".toast").textContent).toContain("Planned 7 dinners and saved 5 new recipes to My recipes");
+      const kept = JSON.parse(localStorage.getItem("mise.v1") ?? "{}");
+      expect(kept.recipes).toHaveLength(7);
+      expect(kept.plans).toHaveLength(7);
+    });
+
+    it("lets me untick what I don't need and add the rest to my shopping list in one tap", async () => {
+      await open(saved.slice(0, 2));
+      await click('[data-action="week-accept"]');
+      const boxes = document.querySelectorAll<HTMLInputElement>('[data-role="week-buy"]').length;
+      const first = find('[data-role="week-buy"]') as HTMLInputElement;
+      first.checked = false;
+      first.dispatchEvent(new Event("change", { bubbles: true }));
+      await click('[data-action="shop-week"]');
+      const kept = JSON.parse(localStorage.getItem("mise.v1") ?? "{}");
+      expect(kept.shopping).toHaveLength(boxes - 1);
+    });
+
+    it("narrows the week with Options", async () => {
+      await open([]);
+      await click('[data-panel="options"]');
+      await pick("#week-cuisine", "Thai");
+      expect(dinners()).toEqual(["New dish 2"]);
+      expect(screen()).toContain("6 nights are still empty");
+    });
+
+    it("plans around my usual week, which is still set after a reload", async () => {
+      await open([]);
+      await click('[data-panel="days"]');
+      for (const day of ["1", "2", "3", "4", "5", "6"]) {
+        await click(`[data-day="${day}"]`);
+        const skip = find("#day-skip") as HTMLInputElement;
+        skip.checked = true;
+        skip.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      await click('[data-day="0"]');
+      await pick("#day-time", "30");
+      expect(dinners()).toEqual(["New dish 1"]);
+
+      await openApp("#/calendar");
+      await click('[data-action="week-plan"]');
+      await vi.waitFor(() => expect(dinners()).toEqual(["New dish 1"]));
+      await click('[data-panel="days"]');
+      expect(find('[data-day="0"]').textContent).toContain("Under 30 min");
+      expect(find('[data-day="1"]').textContent).toContain("No dinner planned");
+    });
+  });
+});
+
 describe("allergies and the person's own recipes", () => {
   const omelette: Recipe = {
     id: "own-omelette",

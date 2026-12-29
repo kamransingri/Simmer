@@ -36,7 +36,7 @@ function calendar(overrides: Partial<CalendarView> = {}): CalendarView {
     filter: "",
     meal: "",
     servings: 1,
-    weekMealsAhead: 0,
+    shopping: null,
     ...overrides,
   };
 }
@@ -87,11 +87,25 @@ describe("Calendar screen", () => {
     expect(html.match(/Nothing planned<\/p>/g)).toHaveLength(6);
   });
 
-  it("offers to put the week's planned meals on the shopping list, only when the week has some", () => {
-    const planned = calendarPage(calendar({ mode: "week", week: week({ "2026-11-08": [soup] }), weekMealsAhead: 3 }));
-    expect(planned).toContain('data-action="shop-week">🛒 Add this week\'s 3 meals to my shopping list</button>');
-    const one = calendarPage(calendar({ mode: "week", week: week({ "2026-11-08": [soup] }), weekMealsAhead: 1 }));
-    expect(one).toContain("Add this week's meal to my shopping list");
+  it("shows what the week's meals need and what is at home, with the ticked things one tap from the shopping list", () => {
+    const shopping = {
+      items: [{ name: "pasta", qty: 200, unit: "g" as const }, { name: "<b>basil</b>" }],
+      have: ["garlic"],
+      meals: 1,
+      wholeRecipes: ["Roast"],
+      skipped: [],
+      unticked: new Set(["pasta|g"]),
+      haveOpen: true,
+      onList: false,
+    };
+    const html = calendarPage(calendar({ mode: "week", week: week({ "2026-11-08": [soup] }), shopping }));
+    expect(html).toContain("1 of 3 at home");
+    expect(html).toContain("To buy (2)");
+    expect(html).toContain('data-key="pasta|g">');
+    expect(html).toContain("Add 1 item to my shopping list");
+    expect(html).toContain("<p>garlic</p>");
+    expect(html).toContain("Amounts for Roast are for the whole recipe");
+    expect(html).not.toContain("<b>basil</b>");
     expect(calendarPage(calendar({ mode: "week", week: week({}) }))).not.toContain('data-action="shop-week"');
   });
 

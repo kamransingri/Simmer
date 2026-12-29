@@ -56,24 +56,29 @@ export const MIN_DINNER_INGREDIENTS = 5;
 const DINNER_COURSES = new Set(["main", "soup-salad"]);
 
 /**
- * Whether the recipe can be a dinner: the person's own or saved, or a found one with enough ingredients that its source
- * files as a main or a soup or salad. A found recipe filed under no course isn't suggested, since that covers breads,
- * muffins and puddings as well as dinners. TheMealDB files its dinners by their main food ("Beef", "Pasta") and its
- * other recipes by course ("Dessert", "Side"), so one of its recipes with a category that names no course is a dinner.
+ * Whether the recipe is the person's own, or its source files it as a main or a soup or salad. A found recipe filed
+ * under no course doesn't count, since that covers breads, muffins and puddings as well as dinners. TheMealDB files its
+ * dinners by their main food ("Beef", "Pasta") and its other recipes by course ("Dessert", "Side"), so one of its
+ * recipes with a category that names no course is a dinner.
  */
-function couldBeDinner(recipe: Recipe, savedIds: ReadonlySet<string>): boolean {
-  if (savedIds.has(recipe.id) || recipe.source === "own" || recipe.source === "imported") return true;
-  if (recipe.ingredients.length < MIN_DINNER_INGREDIENTS) return false;
+export function isFiledAsDinner(recipe: Recipe): boolean {
+  if (recipe.source === "own" || recipe.source === "imported") return true;
   const courses = coursesOf(recipe);
   if (courses.length) return courses.some((course) => DINNER_COURSES.has(course));
   return recipe.source === "mealdb" && recipe.category !== undefined;
+}
+
+/** Whether the recipe can be tonight's dinner: one the person saved, or a dinner with enough ingredients. */
+function couldBeDinner(recipe: Recipe, savedIds: ReadonlySet<string>): boolean {
+  if (savedIds.has(recipe.id) || recipe.source === "own" || recipe.source === "imported") return true;
+  return recipe.ingredients.length >= MIN_DINNER_INGREDIENTS && isFiledAsDinner(recipe);
 }
 
 /**
  * "You have everything", or "You have 5 of 7 ingredients; need lemon and cilantro". When a general pantry food stands
  * in for a specific one, it says so: "You have everything for it, using your fish for the salmon fillets".
  */
-function pantryReason(match: PantryMatch): string {
+export function pantryReason(match: PantryMatch): string {
   const lacking = [...match.missing, ...match.short.map((item) => item.ingredient)].map(
     // Lowercased, as in a sentence: sources write "Olive Oil".
     (ingredient) => ingredient.name.toLowerCase(),
