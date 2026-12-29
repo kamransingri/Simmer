@@ -34,6 +34,12 @@ describe("routes", () => {
     expect(parseRoute("#/settings")).toEqual({ name: "settings" });
   });
 
+  it("opens the pages for logging in, signing up and resetting a password", () => {
+    expect(parseRoute("#/login")).toEqual({ name: "login" });
+    expect(parseRoute("#/signup")).toEqual({ name: "signup" });
+    expect(parseRoute("#/reset-password")).toEqual({ name: "reset-password" });
+  });
+
   it("opens the shopping list", () => {
     expect(parseRoute("#/shopping")).toEqual({ name: "shopping" });
   });

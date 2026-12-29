@@ -17,19 +17,17 @@ import { confirmAction } from "./confirm";
 import { dataSummary } from "./domain/backup";
 import { same } from "./domain/merge";
 import { emptyData, readStored, STORAGE_KEY } from "./domain/state";
-import { currentRoute, goTo } from "./router";
+import { currentRoute, goTo, replaceWith } from "./router";
 import { type Agreed, forgetAgreed, keepAgreed, loadAgreed } from "./services/agreed";
 import * as cloud from "./services/cloud";
 import { type Device, DeviceFullError, NewerVersionError, syncOnce } from "./sync";
-import { setAccountLink } from "./views/common";
+import { type AccountLinks, setAccountLinks } from "./views/common";
 
 /** The account this device's data belongs to. */
 const JOINED_KEY = "mise.accountUser";
 /** The revision that the data saved in this browser was built on. */
 const REVISION_KEY = "mise.accountRevision";
 const CHANGED_KEY = "mise.changedAt";
-/** Set while the person is away on Google's sign-in page. */
-const GOOGLE_KEY = "mise.googleSignIn";
 
 /** Changes come in bursts (ticking off a list), so a sync waits for a pause. */
 const PAUSE_MILLISECONDS = 2000;
@@ -52,7 +50,7 @@ let leaving = false;
 
 export const signedInUser = (): cloud.AccountUser | null => user;
 export const syncState = (): SyncState => state;
-export const accountLabel = (): string => (cloud.accountsAvailable() ? (user ? "Account" : "Sign in") : "");
+export const accountLinks = (): AccountLinks => (cloud.accountsAvailable() ? (user ? "in" : "out") : "none");
 
 function readKey(key: string): string | null {
   try {
@@ -199,12 +197,17 @@ async function mayJoin(email: string): Promise<boolean> {
   });
 }
 
+/** Once someone is logged in, the log in and sign up pages have nothing left to do: on to Simmer. */
+function leaveLoginPage(): void {
+  if (["login", "signup"].includes(currentRoute().name)) replaceWith("#/home");
+}
+
 async function changeUser(next: cloud.AccountUser | null): Promise<void> {
   if (next?.id === user?.id) return;
   if (!next) {
     user = null;
     agreed = null;
-    setAccountLink(accountLabel());
+    setAccountLinks(accountLinks());
     redrawGently();
     return;
   }
@@ -213,8 +216,9 @@ async function changeUser(next: cloud.AccountUser | null): Promise<void> {
   const isNew = readKey(JOINED_KEY) !== next.id;
   if (isNew && !(await mayJoin(next.email))) {
     await cloud.signOut().catch(() => {});
-    toast("You're not signed in. Nothing on this device was changed.");
-    render();
+    toast("You're not logged in. Nothing on this device was changed.");
+    if (currentRoute().name === "reset-password") replaceWith("#/login");
+    else render();
     return;
   }
   const kept = isNew ? null : await loadAgreed();
@@ -223,10 +227,16 @@ async function changeUser(next: cloud.AccountUser | null): Promise<void> {
   user = next;
   state = { kind: "saving" };
   writeKey(JOINED_KEY, next.id);
-  setAccountLink(accountLabel());
+  setAccountLinks(accountLinks());
   redrawGently();
+  leaveLoginPage();
   await syncNow();
-  if (isNew && syncState().kind === "saved") toast("Signed in. Your recipes are saved to your account.");
+  if (isNew)
+    toast(
+      syncState().kind === "saved"
+        ? "You're logged in. Your recipes are saved to your account."
+        : "You're logged in. Your recipes will be saved to your account soon.",
+    );
 }
 
 function forgetAccount(): void {
@@ -234,25 +244,25 @@ function forgetAccount(): void {
   agreed = null;
   for (const key of [JOINED_KEY, REVISION_KEY, CHANGED_KEY]) writeKey(key, null);
   void forgetAgreed();
-  setAccountLink(accountLabel());
+  setAccountLinks(accountLinks());
 }
 
 /** Signs out and clears this device, once everything is safely in the account. */
 export async function leaveAccount(): Promise<void> {
   if (!user) return;
   const sure = await confirmAction({
-    title: "Sign out on this device?",
-    text: "Your recipes and everything else stay in your account, and are removed from this device. Sign in again to get them back.",
-    confirmLabel: "Sign out",
+    title: "Log out on this device?",
+    text: "Your recipes and everything else stay in your account, and are removed from this device. Log in again to get them back.",
+    confirmLabel: "Log out",
     safe: true,
   });
   if (!sure) return;
   await syncNow();
   if (state.kind !== "saved") {
     const anyway = await confirmAction({
-      title: "Sign out without saving?",
-      text: "Your latest changes haven't reached your account. If you sign out now, they are lost.",
-      confirmLabel: "Sign out and lose them",
+      title: "Log out without saving?",
+      text: "Your latest changes haven't reached your account. If you log out now, they are lost.",
+      confirmLabel: "Log out and lose them",
     });
     if (!anyway) return;
   }
@@ -262,9 +272,9 @@ export async function leaveAccount(): Promise<void> {
     forgetAccount();
     adopt(emptyData());
     await replaceAllPhotos(new Map());
-    toast("Signed out. Your recipes are safe in your account.");
+    toast("Logged out. Your recipes are safe in your account.");
   } catch (error) {
-    toast(error instanceof cloud.AccountError ? error.message : "Couldn't sign out. Try again.");
+    toast(error instanceof cloud.AccountError ? error.message : "Couldn't log out. Try again.");
   } finally {
     leaving = false;
     render();
@@ -295,28 +305,12 @@ export async function removeAccount(): Promise<void> {
   }
 }
 
-/** Leaves for Google's sign-in page, noting it so the person lands on the account screen when they come back. */
-export async function goToGoogle(): Promise<void> {
-  try {
-    sessionStorage.setItem(GOOGLE_KEY, "1");
-  } catch {
-    // They will land on For you instead.
-  }
-  await cloud.signInWithGoogle();
-}
-
+/** Google sends people back to Simmer's first screen. If it didn't work, they go to the log in page and hear why. */
 function backFromGoogle(): void {
-  try {
-    if (!sessionStorage.getItem(GOOGLE_KEY)) return;
-    sessionStorage.removeItem(GOOGLE_KEY);
-  } catch {
-    return;
-  }
-  if (new URLSearchParams(location.search).has("error")) {
-    history.replaceState(null, "", location.pathname);
-    toast("Google sign-in didn't finish. Try again, or use your email and a password.");
-  }
-  goTo("#/account");
+  if (!new URLSearchParams(location.search).has("error")) return;
+  history.replaceState(null, "", location.pathname);
+  toast("Google login didn't finish. Try again, or use your email and a password.");
+  goTo("#/login");
 }
 
 let watching = false;
@@ -338,7 +332,7 @@ async function watch(): Promise<void> {
 /** Called once by main.ts, after the first screen is drawn. */
 export async function startAccount(): Promise<void> {
   if (!cloud.accountsAvailable()) return;
-  setAccountLink(accountLabel());
+  setAccountLinks(accountLinks());
   setChangeListener(noteChange);
   document.addEventListener("visibilitychange", () => {
     // Looking at Simmer again fetches what other devices saved; leaving it sends what is still waiting.

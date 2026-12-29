@@ -9,6 +9,9 @@ export type Route =
   | { name: "profile" }
   | { name: "settings" }
   | { name: "account" }
+  | { name: "login" }
+  | { name: "signup" }
+  | { name: "reset-password" }
   | { name: "kitchen"; folderId: string | null }
   | { name: "pantry" }
   | { name: "shopping" }
@@ -37,6 +40,12 @@ export function parseRoute(hash: string): Route {
       return { name: "settings" };
     case "account":
       return { name: "account" };
+    case "login":
+      return { name: "login" };
+    case "signup":
+      return { name: "signup" };
+    case "reset-password":
+      return { name: "reset-password" };
     // "library" is the old name of My recipes, whose address is still #/kitchen.
     case "kitchen":
     case "library":
@@ -66,4 +75,9 @@ export const currentRoute = (): Route => parseRoute(location.hash);
 /** Moves to another screen. */
 export function goTo(hash: string): void {
   location.hash = hash;
+}
+
+/** Moves to another screen in place of this one, so the Back button doesn't return here. */
+export function replaceWith(hash: string): void {
+  location.replace(hash);
 }

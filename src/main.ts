@@ -7,7 +7,7 @@ import { startAccount } from "./account";
 import { commit, getData, setRedraw } from "./app";
 import { withCatalogPhotos } from "./domain/state";
 import { foodSuggestions, withChosenFood } from "./domain/suggestions";
-import { accountController } from "./pages/account";
+import { accountController, loginController } from "./pages/account";
 import { calendarController } from "./pages/calendar";
 import { cookController } from "./pages/cook";
 import { dayController } from "./pages/day";
@@ -45,6 +45,7 @@ const controllers: PageController[] = [
   profileController,
   settingsController,
   accountController,
+  loginController,
   cookController,
   shoppingController,
 ];

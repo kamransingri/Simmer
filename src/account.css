@@ -1,4 +1,4 @@
-/* The Account page. */
+/* The Account page, and the page for logging in and signing up. */
 .account-panel {
   max-width: 460px;
 }
@@ -35,6 +35,48 @@
 .account-links:empty {
   display: none;
 }
-.account-links .link-btn {
+.account-links .link-btn,
+.account-links a {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
+}
+.google-mark {
+  width: 18px;
+  height: 18px;
+}
+
+/* Logging in fills the window: no sidebar or bottom bar, just the name and the form. */
+#app:has(> .login-page) {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "top"
+    "main";
+}
+.login-page {
+  padding: clamp(var(--space-4), 6vh, 72px) var(--space-4) calc(var(--space-5) + env(safe-area-inset-bottom));
+}
+.login-page .account-panel {
+  margin: 0 auto;
+  padding: var(--space-5);
+}
+.login-page h1 {
+  font-size: var(--text-h1);
+  margin-bottom: var(--space-4);
+}
+.login-page .account-links {
+  justify-content: space-between;
+}
+.login-skip {
+  margin: var(--space-3) 0 0;
+  text-align: center;
+}
+.login-skip a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+/* First-time tips point at the rest of Simmer, so they wait until the person is there. */
+body:has(.login-page) .tip {
+  display: none;
 }

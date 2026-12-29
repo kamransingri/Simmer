@@ -169,6 +169,11 @@ async function click(selector: string): Promise<void> {
   await settle();
 }
 
+async function goTo(hash: string): Promise<void> {
+  location.hash = hash;
+  await settle();
+}
+
 async function fillIn(form: string, values: Record<string, string>): Promise<void> {
   for (const [name, value] of Object.entries(values))
     find<HTMLInputElement>(`main input[name="${name}"]`).value = value;
@@ -196,11 +201,11 @@ const SIGN_IN = { email: EMAIL, password: "long enough" };
 /** A laptop with an omelette, signed up with a non-Gmail address. */
 async function signUpOnLaptop(): Promise<void> {
   saveHere("Omelette");
-  await openApp("#/account");
-  await click('[data-step="signup"]');
+  await openApp("#/signup");
   await fillIn("account-signup", SIGN_IN);
   await fillIn("account-code", { code: "123456" });
   await click(".confirm-box .btn.primary");
+  await goTo("#/account");
 }
 
 beforeEach(() => {
@@ -223,10 +228,10 @@ afterEach(() => {
 describe("An account on several devices", () => {
   it("signs up with a non-Gmail address, and what's on the laptop is on the phone after signing in there", async () => {
     await signUpOnLaptop();
-    expect(screen()).toContain(`You're signed in as ${EMAIL}`);
+    expect(screen()).toContain(`You're logged in as ${EMAIL}`);
     expect(screen()).toContain("Everything is saved to your account");
 
-    await switchDevice(null, "#/account");
+    await switchDevice(null, "#/login");
     await fillIn("account-signin", SIGN_IN);
     expect(document.querySelector(".confirm-box")).toBeNull();
     expect(savedHere()).toEqual(["Omelette"]);
@@ -237,9 +242,8 @@ describe("An account on several devices", () => {
 
   it("shows a change made on the phone when the laptop opens Simmer again", async () => {
     await signUpOnLaptop();
-    const laptop = await switchDevice(null, "#/account");
+    const laptop = await switchDevice(null, "#/login");
     await fillIn("account-signin", SIGN_IN);
-    await click('[data-action="account-sync"]');
     localStorage.setItem("mise.changedAt", String(Date.now()));
     const phoneData = readStored(localStorage.getItem(STORAGE_KEY) ?? "") as AppData;
     persistData(localStorage, saveRecipe(phoneData, recipe("Stew")));
@@ -252,33 +256,35 @@ describe("An account on several devices", () => {
 
   it("changes nothing on the device when they don't want its recipes in the account", async () => {
     await signUpOnLaptop();
-    await switchDevice(null, "#/account");
+    await switchDevice(null, "#/login");
     saveHere("Someone else's cake");
-    await openApp("#/account");
+    await openApp("#/login");
     await fillIn("account-signin", SIGN_IN);
     expect(find(".confirm-box").textContent).toContain("1 recipe");
     await click(".confirm-box .btn:not(.primary)");
     expect(savedHere()).toEqual(["Someone else's cake"]);
     expect(message()).toContain("Nothing on this device was changed");
-    expect(screen()).toContain("Sign in");
+    expect(screen()).toContain("Log in");
   });
 
-  it("removes the recipes from this device on signing out, and brings them back on signing in", async () => {
+  it("removes the recipes from this device on logging out, and brings them back on logging in", async () => {
     await signUpOnLaptop();
     await click('[data-action="account-signout"]');
     await click(".confirm-box .btn.primary");
     expect(savedHere()).toEqual([]);
-    expect(message()).toContain("Signed out");
+    expect(message()).toContain("Logged out");
+    find('main a[href="#/login"]');
+    await goTo("#/login");
     await fillIn("account-signin", SIGN_IN);
     expect(savedHere()).toEqual(["Omelette"]);
   });
 
-  it("warns before signing out loses changes that haven't been saved to the account", async () => {
+  it("warns before logging out loses changes that haven't been saved to the account", async () => {
     await signUpOnLaptop();
     world.offline = true;
     await click('[data-action="account-signout"]');
     await click(".confirm-box .btn.primary");
-    expect(find(".confirm-box").textContent).toContain("Sign out without saving?");
+    expect(find(".confirm-box").textContent).toContain("Log out without saving?");
     await click(".confirm-box .btn:not(.danger-solid)");
     expect(savedHere()).toEqual(["Omelette"]);
     expect(screen()).toContain("You're offline");
@@ -293,14 +299,16 @@ describe("An account on several devices", () => {
 
   it("resets a forgotten password with an emailed code", async () => {
     await signUpOnLaptop();
-    await switchDevice(null, "#/account");
-    await click('[data-step="forgot"]');
+    await switchDevice(null, "#/login");
+    await goTo("#/reset-password");
     await fillIn("account-forgot", { email: EMAIL });
     await fillIn("account-reset", { code: "654321" });
     await fillIn("account-newpassword", { password: "a newer one" });
     expect(message()).toContain("Your new password is saved");
     expect(world.passwords.get(EMAIL)).toBe("a newer one");
-    expect(screen()).toContain(`You're signed in as ${EMAIL}`);
+    expect(location.hash).toBe("#/home");
+    await goTo("#/account");
+    expect(screen()).toContain(`You're logged in as ${EMAIL}`);
   });
 
   it("deletes the account and keeps what's on this device", async () => {
@@ -313,27 +321,66 @@ describe("An account on several devices", () => {
   });
 });
 
-describe("Signing in", () => {
+describe("Logging in", () => {
+  it("clicking log in or sign up opens a separate page, and each offers the other instead", async () => {
+    await openApp("#/profile");
+    expect(find('main a[href="#/signup"]').textContent).toBe("Sign up");
+    find('main a[href="#/login"]');
+    await goTo("#/login");
+    expect(document.querySelector(".sidebar, .bottom-bar, .top-search")).toBeNull();
+    expect(screen()).toContain("Continue with Google");
+    find('form[data-form="account-signin"]');
+    const typed = find<HTMLInputElement>('main input[name="email"]');
+    typed.value = EMAIL;
+    typed.dispatchEvent(new Event("input", { bubbles: true }));
+    find('main a[href="#/signup"]');
+    await goTo("#/signup");
+    expect(screen()).toContain("Continue with Google");
+    find('form[data-form="account-signup"]');
+    expect(find<HTMLInputElement>('main input[name="email"]').value).toBe(EMAIL);
+    find('main a[href="#/login"]');
+  });
+
+  it("once logged in, brings them back to Simmer on their account", async () => {
+    await signUpOnLaptop();
+    await switchDevice(null, "#/login");
+    await fillIn("account-signin", SIGN_IN);
+    expect(location.hash).toBe("#/home");
+    expect(message()).toContain("You're logged in");
+    find('.sidebar a[href="#/account"]');
+    await goTo("#/login");
+    expect(location.hash).toBe("#/home");
+  });
+
+  it("goes back to the log in page and says so when Google login was cancelled", async () => {
+    history.replaceState(null, "", "/?error=access_denied");
+    await openApp("");
+    expect(location.hash).toBe("#/login");
+    expect(location.search).toBe("");
+    expect(message()).toContain("Google login didn't finish");
+  });
+
   it("says what's wrong next to the form and keeps what was typed", async () => {
-    await openApp("#/account");
+    await openApp("#/login");
     await fillIn("account-signin", { email: "not an email", password: "x" });
     expect(find("#account-problem").textContent).toContain("Enter your email address");
     await fillIn("account-signin", SIGN_IN);
     expect(find("#account-problem").textContent).toContain("don't match");
     expect(find<HTMLInputElement>('main input[name="email"]').value).toBe(EMAIL);
-    await click('[data-step="signup"]');
+    await goTo("#/signup");
     await fillIn("account-signup", { email: EMAIL, password: "short" });
     expect(find("#account-problem").textContent).toContain("8 to 72 characters");
   });
 
-  it("is optional: signed out, recipes are kept on the device as before", async () => {
+  it("is optional: logged out, recipes are kept on the device as before", async () => {
     saveHere("Omelette");
     await openApp("#/kitchen");
     expect(screen()).toContain("Omelette");
     expect(world.boxes.size).toBe(0);
     location.hash = "#/settings";
     await settle();
-    expect(screen()).toContain("Sign in or create an account");
+    find('main a[href="#/login"]');
+    find('main a[href="#/signup"]');
     expect(screen()).toContain("kept in this browser only");
   });
 });

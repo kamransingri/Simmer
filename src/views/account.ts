@@ -1,11 +1,11 @@
 import type { SyncState } from "../account";
-import { esc, header, pageHead } from "./common";
+import { accountPlaces, esc, header, pageHead } from "./common";
 
 export const MIN_PASSWORD = 8;
 /** Supabase's password scrambling reads no further than this. */
 export const MAX_PASSWORD = 72;
 
-/** Where someone is in signing in: `code` confirms a new account, `reset` sets a forgotten password. */
+/** Where someone is in logging in: `code` confirms a new account, `reset` sets a forgotten password. */
 export type SignInStep = "signin" | "signup" | "code" | "forgot" | "reset" | "newpassword";
 
 const PROBLEM = `<p class="note warn" id="account-problem" role="alert"></p>`;
@@ -18,13 +18,15 @@ const newPasswordField = (label: string) =>
 
 const codeField = `<label class="field"><span>Code from the email</span><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="\\s*[0-9]{6,10}\\s*" title="The numbers from the email" required></label>`;
 
-const link = (step: SignInStep, label: string) =>
-  `<button type="button" class="link-btn" data-action="account-step" data-step="${step}">${label}</button>`;
+const LOG_IN = `<a href="#/login">Log in</a>`;
 
-const google = `<button type="button" class="btn" data-action="account-google">Continue with Google</button><p class="account-or muted">or with your email</p>`;
+/** Google's own mark, in its own colours, as people know it from other sites. */
+const GOOGLE_MARK = `<svg class="google-mark" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+
+const google = `<button type="button" class="btn" data-action="account-google">${GOOGLE_MARK} Continue with Google</button><p class="account-or muted">or with your email</p>`;
 
 function form(kind: SignInStep, title: string, fields: string, button: string, below: string, above = ""): string {
-  return `<section class="panel account-panel"><h2>${title}</h2>${above}
+  return `<section class="panel account-panel"><h1>${title}</h1>${above}
     <form data-form="account-${kind}">${fields}${PROBLEM}
       <button type="submit" class="btn primary">${button}</button></form>
     <p class="account-links">${below}</p></section>`;
@@ -36,10 +38,10 @@ function signInPanel(step: SignInStep, email: string): string {
     case "signup":
       return form(
         step,
-        "Create an account",
+        "Create your account",
         emailField(email) + newPasswordField("Password"),
-        "Create account",
-        `Already have an account? ${link("signin", "Sign in")}`,
+        "Sign up",
+        `<span>Already have an account? ${LOG_IN}</span>`,
         google,
       );
     case "code":
@@ -48,7 +50,7 @@ function signInPanel(step: SignInStep, email: string): string {
         "Confirm your email",
         codeField,
         "Confirm",
-        `<button type="button" class="link-btn" data-action="account-resend">Send a new code</button> ${link("signin", "I already have an account")}`,
+        `<button type="button" class="link-btn" data-action="account-resend">Send a new code</button> <button type="button" class="link-btn" data-action="account-login">Back to log in</button>`,
         sentTo,
       );
     case "forgot":
@@ -57,7 +59,7 @@ function signInPanel(step: SignInStep, email: string): string {
         "Reset your password",
         emailField(email),
         "Email me a code",
-        link("signin", "Back to sign in"),
+        `<a href="#/login">Back to log in</a>`,
         `<p class="muted">We'll email you a code to choose a new password.</p>`,
       );
     case "reset":
@@ -66,7 +68,7 @@ function signInPanel(step: SignInStep, email: string): string {
         "Enter your code",
         codeField,
         "Continue",
-        `${link("forgot", "Send a new code")} ${link("signin", "Back to sign in")}`,
+        `<button type="button" class="link-btn" data-action="account-forgot">Send a new code</button> <a href="#/login">Back to log in</a>`,
         `<p class="muted">If <b>${esc(email)}</b> has an account, we emailed it a code. It can take a minute; check your spam folder too.</p>`,
       );
     case "newpassword":
@@ -74,10 +76,10 @@ function signInPanel(step: SignInStep, email: string): string {
     default:
       return form(
         "signin",
-        "Sign in",
+        "Log in",
         `${emailField(email)}<label class="field"><span>Password</span><input type="password" name="password" autocomplete="current-password" required maxlength="${MAX_PASSWORD}"></label>`,
-        "Sign in",
-        `${link("signup", "Create an account")} ${link("forgot", "Forgot your password?")}`,
+        "Log in",
+        `<a href="#/reset-password">Forgot your password?</a> <span>New to Simmer? <a href="#/signup">Sign up</a></span>`,
         google,
       );
   }
@@ -97,33 +99,33 @@ function syncLine(sync: SyncState): string {
 }
 
 function signedInPanels(email: string, sync: SyncState): string {
-  return `<section class="panel account-panel"><h2>Signed in</h2>
-      <p>You're signed in as <b>${esc(email)}</b>.</p>
+  return `<section class="panel account-panel"><h2>Logged in</h2>
+      <p>You're logged in as <b>${esc(email)}</b>.</p>
       <p class="${sync.kind === "problem" ? "note warn" : "muted"}" role="status">${syncLine(sync)}</p>
       <div class="actions">
         <button type="button" class="btn" data-action="account-sync"${sync.kind === "saving" ? " disabled" : ""}>Sync now</button>
-        <button type="button" class="btn" data-action="account-signout">Sign out</button>
+        <button type="button" class="btn" data-action="account-signout">Log out</button>
       </div>
-      <p class="note">Your recipes, folders, photos, pantry, shopping list, meals, plans, profile and settings are the same on every device you sign in on. Timers stay on the device they run on.</p>
+      <p class="note">Your recipes, folders, photos, pantry, shopping list, meals, plans, profile and settings are the same on every device you log in on. Timers stay on the device they run on.</p>
       <div class="danger-zone">
         <button type="button" class="btn danger" data-action="account-delete">Delete my account</button>
         <p class="note">Deletes your account and everything saved in it, for good. What's on this device stays here.</p>
       </div></section>`;
 }
 
-/** The Account page. `user` is null when signed out; `available` is false on a copy of Simmer without accounts. */
-export function accountPage(view: {
-  available: boolean;
-  email: string | null;
-  sync: SyncState;
-  step: SignInStep;
-  typedEmail: string;
-}): string {
+const NOT_AVAILABLE = `<section class="panel account-panel"><p>Accounts aren't set up on this copy of Simmer. Everything is kept in this browser, and a backup in <a href="#/settings">Settings</a> moves it to another device.</p></section>`;
+
+/** The Account page. `email` is null when logged out; `available` is false on a copy of Simmer without accounts. */
+export function accountPage(view: { available: boolean; email: string | null; sync: SyncState }): string {
+  const loggedOut = `<section class="panel account-panel"><p>You're not logged in on this device.</p>
+      <div class="actions">${accountPlaces("out")
+        .map(({ href, label }) => `<a class="btn" href="${href}">${label}</a>`)
+        .join("")}</div></section>`;
   const body = !view.available
-    ? `<section class="panel"><p>Accounts aren't set up on this copy of Simmer. Everything is kept in this browser, and a backup in <a href="#/settings">Settings</a> moves it to another device.</p></section>`
-    : view.email !== null && view.step !== "newpassword"
-      ? signedInPanels(view.email, view.sync)
-      : signInPanel(view.step, view.typedEmail);
+    ? NOT_AVAILABLE
+    : view.email === null
+      ? loggedOut
+      : signedInPanels(view.email, view.sync);
   return `${header("profile")}<main class="page">
     ${pageHead({
       title: "Account",
@@ -131,5 +133,14 @@ export function accountPage(view: {
       back: { href: "#/profile", label: "My profile" },
     })}
     ${body}
+  </main>`;
+}
+
+/** The page for logging in, signing up or resetting a password: on its own, without the rest of Simmer around it. */
+export function loginPage(view: { available: boolean; step: SignInStep; typedEmail: string }): string {
+  return `<header class="top"><a class="brand" href="#/home">Simmer</a></header>
+  <main class="login-page">
+    ${view.available ? signInPanel(view.step, view.typedEmail) : NOT_AVAILABLE}
+    <p class="login-skip"><a href="#/home">Use Simmer without an account</a></p>
   </main>`;
 }

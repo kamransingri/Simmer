@@ -1,7 +1,7 @@
 import { TEXT_SIZES, THEMES } from "../domain/appearance";
 import type { Settings } from "../domain/types";
 import { UNIT_SYSTEMS, type UnitSystem } from "../domain/unitSystem";
-import { esc, formatIngredientAmount, header, pageHead } from "./common";
+import { type AccountLinks, esc, formatIngredientAmount, header, pageHead } from "./common";
 
 /** Two everyday amounts as each choice would show them, so the difference is plain before choosing. */
 function example(system: UnitSystem): string {
@@ -31,19 +31,16 @@ function appearanceSection(settings: Settings): string {
     </section>`;
 }
 
-/** Whether the person is signed in to an account, or accounts aren't available on this copy of Simmer. */
-export type SettingsAccount = "in" | "out" | "none";
-
-function accountSection(account: SettingsAccount): string {
+function accountSection(account: AccountLinks): string {
   if (account === "none") return "";
   return `<section class="panel"><h2>Account</h2>
-      <p class="muted">${account === "in" ? "You're signed in, so your recipes are the same on every device you sign in on." : "Sign in to have the same recipes on your phone and your laptop. It's optional."}</p>
-      <p><a class="btn" href="#/account">${account === "in" ? "Your account" : "Sign in or create an account"}</a></p>
+      <p class="muted">${account === "in" ? "You're logged in, so your recipes are the same on every device you log in on." : "Log in to have the same recipes on your phone and your laptop. It's optional."}</p>
+      <p>${account === "in" ? `<a class="btn" href="#/account">Your account</a>` : `<a class="btn" href="#/login">Log in</a> <a class="btn" href="#/signup">Sign up</a>`}</p>
     </section>`;
 }
 
 /** "Your data": back up everything to a file, bring a backup back, or start fresh. */
-function dataSection(lastBackup: string | null, account: SettingsAccount): string {
+function dataSection(lastBackup: string | null, account: AccountLinks): string {
   const signedIn = account === "in";
   const kept = signedIn
     ? "Everything in Simmer is saved to your account and kept in this browser too."
@@ -60,7 +57,7 @@ function dataSection(lastBackup: string | null, account: SettingsAccount): strin
       <p class="note">Restoring replaces everything ${everywhere} with what's in the backup. You'll see what the backup holds first.</p>
       <div class="danger-zone">
         <button type="button" class="btn danger" data-action="data-delete">Delete all my data</button>
-        <p class="note">${signedIn ? "Clears everything in your account, on all your devices. To clear only this device, sign out instead." : "Clears everything on this device, for a fresh start or before lending it to someone."}</p>
+        <p class="note">${signedIn ? "Clears everything in your account, on all your devices. To clear only this device, log out instead." : "Clears everything on this device, for a fresh start or before lending it to someone."}</p>
       </div>
     </section>`;
 }
@@ -69,7 +66,7 @@ function dataSection(lastBackup: string | null, account: SettingsAccount): strin
 export function settingsPage(
   settings: Settings,
   lastBackup: string | null = null,
-  account: SettingsAccount = "none",
+  account: AccountLinks = "none",
 ): string {
   const units = UNIT_SYSTEMS.map(({ key, label, detail }) =>
     choiceCard("setting-units", key, label, `${detail} · ${esc(example(key))}`, key === settings.units),

@@ -5,7 +5,7 @@ import { DIETS } from "../domain/diet";
 import { GOALS } from "../domain/goals";
 import type { Profile } from "../domain/types";
 import type { InstallWay } from "../install";
-import { esc, header, pageHead, profilePicture, suggestBox } from "./common";
+import { type AccountLinks, accountPlaces, esc, header, pageHead, profilePicture, suggestBox } from "./common";
 import { goalHelperHtml } from "./goalHelper";
 
 function choice(group: string, value: string, label: string, on: boolean): string {
@@ -95,8 +95,7 @@ export function profilePage(
   install: InstallWay = "installed",
   /** The "Suggest goals for me" form while it is open. */
   goalHelper: BodyForm | null = null,
-  /** The button to the account screen ("Sign in", "Account"); empty when accounts aren't available. */
-  accountLabel = "",
+  accountLinks: AccountLinks = "none",
 ): string {
   const diets = DIETS.map((diet) => choice("diet", diet.key, diet.label, profile.diets.includes(diet.key))).join("");
   const allergies = ALLERGENS.map((allergen) =>
@@ -107,7 +106,9 @@ export function profilePage(
       title: "My profile",
       subtitle:
         "Tell Simmer about yourself and search fits you: your diets apply, recipes with your allergens are hidden, and favorite cuisines come first. Saved on this device as you go.",
-      action: `${accountLabel ? `<a class="btn" href="#/account">${esc(accountLabel)}</a> ` : ""}<a class="btn" href="#/settings">Settings</a>`,
+      action: `${accountPlaces(accountLinks)
+        .map(({ href, label }) => `<a class="btn" href="${href}">${label}</a> `)
+        .join("")}<a class="btn" href="#/settings">Settings</a>`,
     })}
     <div class="profile-head">
       ${profilePicture(photoUrl, "avatar large")}

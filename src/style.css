@@ -260,6 +260,8 @@ small {
 #app {
   display: grid;
   grid-template-columns: 230px minmax(0, 1fr);
+  /* On a short screen the room left over goes under the page, not into the top bar. */
+  grid-template-rows: auto 1fr;
   grid-template-areas:
     "top top"
     "side main";

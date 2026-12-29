@@ -1,7 +1,8 @@
-import { goToGoogle, leaveAccount, removeAccount, signedInUser, syncNow, syncState } from "../account";
+import { leaveAccount, removeAccount, signedInUser, syncNow, syncState } from "../account";
 import { render, toast } from "../app";
+import { goTo, type Route, replaceWith } from "../router";
 import * as cloud from "../services/cloud";
-import { accountPage, MAX_PASSWORD, MIN_PASSWORD, type SignInStep } from "../views/account";
+import { accountPage, loginPage, MAX_PASSWORD, MIN_PASSWORD, type SignInStep } from "../views/account";
 import type { PageController } from "./page";
 
 let step: SignInStep = "signin";
@@ -76,7 +77,6 @@ const steps: Record<SignInStep, (form: HTMLFormElement) => Promise<void>> = {
   },
   async code(form) {
     await cloud.confirmEmail(email, typedCode(form));
-    step = "signin";
   },
   async forgot(form) {
     readEmail(form);
@@ -91,12 +91,12 @@ const steps: Record<SignInStep, (form: HTMLFormElement) => Promise<void>> = {
   },
   async newpassword(form) {
     await cloud.setPassword(newPassword(form));
-    show("signin");
+    replaceWith("#/home");
     toast("Your new password is saved.");
   },
 };
 
-/** The Account page, at #/account: signing in, creating an account, and the account itself. */
+/** The Account page, at #/account: who is logged in, syncing, logging out and deleting the account. */
 export const accountController: PageController = {
   handles: (route) => route.name === "account",
   render: () =>
@@ -104,28 +104,51 @@ export const accountController: PageController = {
       available: cloud.accountsAvailable(),
       email: signedInUser()?.email ?? null,
       sync: syncState(),
-      step,
-      typedEmail: email,
     }),
 
-  enter() {
-    step = "signin";
+  action(name) {
+    if (name === "account-sync") void syncNow().then(render);
+    else if (name === "account-signout") void leaveAccount();
+    else if (name === "account-delete") void removeAccount();
+  },
+};
+
+/** The step each of the pages below opens on. */
+const FIRST_STEP: Partial<Record<Route["name"], SignInStep>> = {
+  login: "signin",
+  signup: "signup",
+  "reset-password": "forgot",
+};
+
+/** The pages at #/login, #/signup and #/reset-password. Once logged in, account.ts moves on to Simmer. */
+export const loginController: PageController = {
+  handles: (route) => route.name in FIRST_STEP,
+  render: () => loginPage({ available: cloud.accountsAvailable(), step, typedEmail: email }),
+
+  enter(route) {
+    step = FIRST_STEP[route.name] ?? "signin";
+    // Reached with the Back button after logging in.
+    if (signedInUser()) replaceWith("#/home");
   },
 
-  action(name, element) {
+  /** Kept as it is typed, so it is still there after switching between logging in and signing up. */
+  input(target) {
+    if (target.name === "email") email = target.value.trim();
+  },
+
+  action(name, element, route) {
     const button = element as HTMLButtonElement;
-    if (name === "account-step") {
-      email = document.querySelector<HTMLInputElement>('main input[name="email"]')?.value.trim() || email;
-      show(element.dataset.step as SignInStep);
-    } else if (name === "account-google") void attempt(button, goToGoogle);
+    if (name === "account-google") void attempt(button, cloud.signInWithGoogle);
     else if (name === "account-resend")
       void attempt(button, async () => {
         await cloud.resendCode(email);
         toast("A new code is on its way.");
       });
-    else if (name === "account-sync") void syncNow().then(render);
-    else if (name === "account-signout") void leaveAccount();
-    else if (name === "account-delete") void removeAccount();
+    else if (name === "account-forgot") show("forgot");
+    else if (name === "account-login") {
+      if (route.name === "login") show("signin");
+      else goTo("#/login");
+    }
   },
 
   submit(kind, form) {
