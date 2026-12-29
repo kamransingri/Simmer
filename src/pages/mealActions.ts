@@ -5,7 +5,8 @@
 import { commit, commitWithUndo, getData, getFoodDb, mealNutritionFor, render, savedRecipe, toast } from "../app";
 import { confirmAction } from "../confirm";
 import { cookHref, cookingSession, startCooking } from "../cooking";
-import { describeDay, newLogEntry, todayString } from "../domain/daily";
+import { batchOf, isMadeEarlier, markCooked, servingsToCook } from "../domain/batches";
+import { describeDay, newLogEntry, todayString, weekdayOf } from "../domain/daily";
 import { planUseUpForServings } from "../domain/pantry";
 import { addPlan, calendarFile, MAX_PLANS, mealTimeLabel, removePlan } from "../domain/plans";
 import { servingsKnown } from "../domain/servings";
@@ -48,6 +49,26 @@ export function planRow(plan: PlannedMeal): PlanRow {
     mealLabel: mealTimeLabel(plan.meal),
     servings: plan.servings,
     recipeSaved: Boolean(savedRecipe(plan.recipeId)),
+    ...potOf(plan),
+  };
+}
+
+/** For a meal from a pot that lasts a few days: how much to cook and until when, or that it was cooked earlier. */
+function potOf(plan: PlannedMeal): Pick<PlanRow, "pot"> {
+  const { plans } = getData();
+  const pot = batchOf(plans, plan);
+  if (isMadeEarlier(plans, plan)) {
+    const first = pot[0];
+    const when = first && !plan.cooked ? ` ${weekdayOf(first.date)}` : "";
+    return { pot: { madeEarlier: true, text: `already cooked${when}` } };
+  }
+  const last = pot.at(-1);
+  if (!last || pot.length < 2) return {};
+  return {
+    pot: {
+      madeEarlier: false,
+      text: `cook ${servingsToCook(plans, plan)} servings, enough through ${weekdayOf(last.date)}`,
+    },
   };
 }
 
@@ -100,7 +121,8 @@ export function removePlanned(planId: string): void {
 
 /**
  * Counts a planned meal as eaten on its day, like "I ate this", and takes it off the plan. What it uses comes out of
- * the pantry, as it does when meals are logged on Today; Undo puts everything back.
+ * the pantry, as it does when meals are logged on Today; Undo puts everything back. A pot that lasts a few days comes
+ * out of the pantry whole, with its first meal.
  */
 export function eatPlanned(planId: string): void {
   const plan = findPlan(planId);
@@ -120,9 +142,12 @@ export function eatPlanned(planId: string): void {
     return;
   }
   const logged = newLogEntry(recipe, meal, plan.servings, plan.date, mealTimeLabel(plan.meal));
+  const { plans } = getData();
+  const cooked = isMadeEarlier(plans, plan) ? 0 : servingsToCook(plans, plan);
   let next = addLogEntries(removePlan(getData(), plan.id), [logged]);
+  if (plan.batch) next = markCooked(next, plan.batch);
   const foods = getFoodDb();
-  const used = foods ? planUseUpForServings(recipe, plan.servings, next.pantry.items, foods).changes : [];
+  const used = foods && cooked ? planUseUpForServings(recipe, cooked, next.pantry.items, foods).changes : [];
   if (used.length)
     next = applyPantryChanges(
       next,
@@ -131,7 +156,8 @@ export function eatPlanned(planId: string): void {
   const message = `Added ${plan.title} to ${dayName(plan.date).toLowerCase()}${used.length ? " and your pantry updated" : ""}`;
   const meals = [{ meal: logged, recipe }];
   // The message can ask one thing: with servings left it asks about leftovers, and the meal is removed with its ×.
-  if (leftoverOffers(meals).length) {
+  // What is left of a pot is planned already, so it isn't offered.
+  if (!plan.batch && leftoverOffers(meals).length) {
     if (commit(next)) askToKeepLeftovers(meals, message);
   } else {
     commitWithUndo(next, message);
@@ -139,12 +165,16 @@ export function eatPlanned(planId: string): void {
   render();
 }
 
-/** Opens cook mode for a planned meal's recipe, as written. */
+/** Opens cook mode for a planned meal's recipe: as written, or with the amounts for the whole pot when it is to last. */
 export function cookPlanned(planId: string): void {
   const plan = findPlan(planId);
   const recipe = plan ? savedRecipe(plan.recipeId) : undefined;
-  if (recipe) void cook(recipe);
-  else toast("That recipe is no longer in My recipes.");
+  if (!plan || !recipe) {
+    toast("That recipe is no longer in My recipes.");
+    return;
+  }
+  const scale = plan.batch && servingsKnown(recipe);
+  void cook(recipe, scale ? servingsToCook(getData().plans, plan) / recipe.servings : 1);
 }
 
 /**

@@ -16,6 +16,7 @@ import { homeController } from "./pages/home";
 import { kitchenController } from "./pages/kitchen";
 import type { PageController } from "./pages/page";
 import { pantryController } from "./pages/pantry";
+import { planController } from "./pages/plan";
 import { profileController } from "./pages/profile";
 import { recipeController } from "./pages/recipe";
 import { searchController, searchFor, toggleFilters } from "./pages/search";
@@ -36,6 +37,7 @@ const controllers: PageController[] = [
   searchController,
   dayController,
   calendarController,
+  planController,
   kitchenController,
   pantryController,
   recipeController,

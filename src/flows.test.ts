@@ -5,6 +5,7 @@
  * of them fails here. The recipe collections are replaced by a handful of known recipes, so nothing goes to the internet.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { shiftDate, todayString } from "./domain/daily";
 import { emptyData, persistData, saveRecipe } from "./domain/state";
 import type { Recipe } from "./domain/types";
 
@@ -781,11 +782,22 @@ describe("Plan my week for me", () => {
   });
 
   const dinners = () => [...document.querySelectorAll(".week-dinner")].map((dinner) => dinner.textContent?.trim());
-  const open = async (recipes: Recipe[]) => {
-    persistData(localStorage, recipes.reduce(saveRecipe, emptyData()));
+  const open = async (recipes: Recipe[], cookDays = 1) => {
+    // One pot for each meal, unless a test is about cooking for several days.
+    const data = recipes.reduce(saveRecipe, emptyData());
+    data.settings.cooking = { days: cookDays };
+    persistData(localStorage, data);
     await openApp("#/calendar");
-    await click('[data-action="week-plan"]');
+    await click('a[href^="#/plan/"]');
     await vi.waitFor(() => expect(dinners().length).toBeGreaterThan(0));
+  };
+  const kept = () => JSON.parse(localStorage.getItem("mise.v1") ?? "{}");
+  const change = async (selector: string, value: string | boolean) => {
+    const box = find(selector) as HTMLInputElement;
+    if (typeof value === "boolean") box.checked = value;
+    else box.value = value;
+    box.dispatchEvent(new Event("change", { bubbles: true }));
+    await settle();
   };
 
   it("shows seven dinners, swaps one I don't want, and saves nothing until I accept", async () => {
@@ -799,26 +811,77 @@ describe("Plan my week for me", () => {
 
     const chosen = dinners();
     await click('[data-action="week-accept"]');
-    expect(find(".toast").textContent).toContain("Planned 7 dinners");
+    expect(find(".toast").textContent).toContain("Planned 7 meals");
     await openApp("#/calendar");
     expect([...document.querySelectorAll(".cal-week-meals a")].map((link) => link.textContent)).toEqual(chosen);
 
-    // One tap puts what's missing on the shopping list.
+    // Shopping for them is a page of its own, one tap from the Calendar and one more to the shopping list.
+    await click('a[href^="#/plan-shopping/"]');
     await click('[data-action="shop-week"]');
-    expect(find(".toast").textContent).toContain("Added 7 items for 7 meals");
+    expect(find(".toast").textContent).toContain("Added 7 items to your shopping list");
   });
 
   it("cancels without planning anything", async () => {
     await open(saved);
     await click('[data-action="week-cancel"]');
     expect(dinners()).toEqual([]);
+    expect(find("h1").textContent).toBe("Calendar");
     expect(screen()).toContain("Nothing planned");
   });
 
   it("fills what it can and says so when there aren't enough saved recipes for seven dinners", async () => {
     await open(saved.slice(0, 2));
     expect(dinners()).toHaveLength(2);
-    expect(screen()).toContain("5 nights are still empty");
+    expect(screen()).toContain("5 meals are still empty");
+  });
+
+  it("keeps planning the week apart from adding one meal to a day", async () => {
+    persistData(localStorage, saved.reduce(saveRecipe, emptyData()));
+    await openApp("#/calendar");
+    expect(document.querySelector('[data-action="cal-plan"]')).toBeNull();
+    await click('[data-action="cal-add"]');
+    await click('[data-action="cal-plan"]');
+    expect(kept().plans).toHaveLength(1);
+    await click('a[href^="#/plan/"]');
+    expect(find("h1").textContent).toBe("Plan my week");
+    expect(document.querySelector("#cal-dayplan")).toBeNull();
+  });
+
+  it("lets me cook in bulk and eat it for a few days, buying and cooking it once", async () => {
+    await open(saved);
+    await click('[data-action="plan-settings"]');
+    await change("#cook-days", "4");
+    expect(dinners()).toHaveLength(2);
+    expect(screen()).toContain("Cook 4 servings, for");
+    expect(document.querySelectorAll(".week-meal")).toHaveLength(7);
+    await click('[data-action="week-accept"]');
+    // Straight on to shopping: two pots, so two things to buy, not seven.
+    expect(find("h1").textContent).toBe("Shop for the week");
+    expect(document.querySelectorAll('[data-role="week-buy"]')).toHaveLength(2);
+    expect(kept().plans).toHaveLength(7);
+
+    await openApp("#/calendar");
+    expect(find("#cal-dayplan").textContent).toContain("cook 4 servings, enough through");
+    expect(document.querySelectorAll(".cal-week")[0]?.textContent?.match(/already cooked/g)).toHaveLength(5);
+    await openApp("#/plan");
+    await click('[data-action="plan-settings"]');
+    expect(find("#cook-days option[selected]").textContent).toBe("Once for 4 days");
+  });
+
+  it("includes breakfast and lunch when I ask for them, for one day or every day", async () => {
+    await open([...saved, { ...(saved[0] as Recipe), id: "own-oats", title: "Oatmeal" }]);
+    await click('[data-action="plan-settings"]');
+    await click('[data-day="1"]');
+    await change("#day-lunch", true);
+    expect(find('[data-day="1"]').textContent).toContain("Lunch and dinner");
+    await change("#day-breakfast", true);
+    await click('[data-action="day-copy"]');
+    expect(find('[data-day="4"]').textContent).toContain("Breakfast, lunch and dinner");
+    const breakfasts = [...document.querySelectorAll(".week-meal")].filter((meal) =>
+      meal.textContent?.startsWith("Breakfast"),
+    );
+    expect(breakfasts.length).toBeGreaterThanOrEqual(6); // today's may be over
+    expect(breakfasts.some((meal) => meal.textContent?.includes("Oatmeal"))).toBe(true);
   });
 
   describe("with new recipes", () => {
@@ -841,22 +904,14 @@ describe("Plan my week for me", () => {
     beforeEach(() => void recipes.push(...(fresh as typeof recipes)));
     afterEach(() => void recipes.splice(-fresh.length));
 
-    const pick = async (selector: string, value: string) => {
-      const box = find(selector) as HTMLInputElement;
-      box.value = value;
-      box.dispatchEvent(new Event("change", { bubbles: true }));
-      await Promise.resolve();
-    };
-
     it("suggests new recipes beside my saved ones, and saves those I accept to My recipes", async () => {
       await open(saved.slice(0, 2));
       expect(dinners()).toHaveLength(7);
       expect(document.querySelectorAll(".week-night .tag")).toHaveLength(5);
       await click('[data-action="week-accept"]');
-      expect(find(".toast").textContent).toContain("Planned 7 dinners and saved 5 new recipes to My recipes");
-      const kept = JSON.parse(localStorage.getItem("mise.v1") ?? "{}");
-      expect(kept.recipes).toHaveLength(7);
-      expect(kept.plans).toHaveLength(7);
+      expect(find(".toast").textContent).toContain("Planned 7 meals and saved 5 new recipes to My recipes");
+      expect(kept().recipes).toHaveLength(7);
+      expect(kept().plans).toHaveLength(7);
     });
 
     it("lets me untick what I don't need and add the rest to my shopping list in one tap", async () => {
@@ -867,38 +922,80 @@ describe("Plan my week for me", () => {
       first.checked = false;
       first.dispatchEvent(new Event("change", { bubbles: true }));
       await click('[data-action="shop-week"]');
-      const kept = JSON.parse(localStorage.getItem("mise.v1") ?? "{}");
-      expect(kept.shopping).toHaveLength(boxes - 1);
+      expect(kept().shopping).toHaveLength(boxes - 1);
     });
 
-    it("narrows the week with Options", async () => {
+    it("narrows the week in Settings", async () => {
       await open([]);
-      await click('[data-panel="options"]');
-      await pick("#week-cuisine", "Thai");
+      await click('[data-action="plan-settings"]');
+      await change("#week-cuisine", "Thai");
       expect(dinners()).toEqual(["New dish 2"]);
-      expect(screen()).toContain("6 nights are still empty");
+      expect(screen()).toContain("6 meals are still empty");
     });
 
     it("plans around my usual week, which is still set after a reload", async () => {
       await open([]);
-      await click('[data-panel="days"]');
+      await click('[data-action="plan-settings"]');
       for (const day of ["1", "2", "3", "4", "5", "6"]) {
         await click(`[data-day="${day}"]`);
-        const skip = find("#day-skip") as HTMLInputElement;
-        skip.checked = true;
-        skip.dispatchEvent(new Event("change", { bubbles: true }));
+        await change("#day-dinner", false);
       }
       await click('[data-day="0"]');
-      await pick("#day-time", "30");
+      await change("#day-time", "30");
       expect(dinners()).toEqual(["New dish 1"]);
 
-      await openApp("#/calendar");
-      await click('[data-action="week-plan"]');
+      await openApp("#/plan");
       await vi.waitFor(() => expect(dinners()).toEqual(["New dish 1"]));
-      await click('[data-panel="days"]');
+      await click('[data-action="plan-settings"]');
       expect(find('[data-day="0"]').textContent).toContain("Under 30 min");
-      expect(find('[data-day="1"]').textContent).toContain("No dinner planned");
+      expect(find('[data-day="1"]').textContent).toContain("Nothing planned");
     });
+  });
+});
+
+describe("eating from a pot that lasts a few days", () => {
+  it("takes the food out of the pantry once, with the first meal", async () => {
+    localStorage.setItem("mise.tipsSeen", "1");
+    const nutrients = [143, 12.6, 0.7, 9.5, 0, 0.4, 142, 138, 56, 1.8, 0, 160];
+    const foods = {
+      groups: ["Dairy and Egg Products"],
+      foods: [[1123, "Egg, whole, raw, fresh", 0, nutrients, [[1, "large", 50]]]],
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        String(url).endsWith("foods.json") ? Response.json(foods) : new Response("", { status: 404 }),
+      ),
+    );
+    const pie: Recipe = {
+      id: "own-pie",
+      title: "Egg Pie",
+      servings: 4,
+      ingredients: [{ name: "egg", qty: 4, unit: "", note: "" }],
+      steps: ["Bake it."],
+      source: "own",
+    };
+    const data = saveRecipe(emptyData(), pie);
+    data.pantry.items = [{ name: "egg", qty: 6, unit: "" }];
+    const pot = { recipeId: pie.id, title: pie.title, servings: 1, meal: "dinner" as const, batch: "pot" };
+    const day = (days: number) => shiftDate(todayString(), days);
+    data.plans = [
+      { ...pot, id: "a", date: day(0) },
+      { ...pot, id: "b", date: day(1) },
+      { ...pot, id: "c", date: day(2) },
+    ];
+    persistData(localStorage, data);
+    await openApp("#/calendar");
+    const kept = () => JSON.parse(localStorage.getItem("mise.v1") ?? "{}");
+    await vi.waitFor(async () => {
+      await click('[data-action="plan-eat"]');
+      expect(kept().log).toHaveLength(1);
+    });
+    expect(kept().pantry.items).toEqual([{ name: "egg", qty: 3, unit: "" }]);
+    // The rest is planned already, so it isn't offered as leftovers, and nothing is left to buy or cook.
+    expect(find(".toast").textContent).not.toContain("leftovers");
+    expect(document.querySelector('a[href^="#/plan-shopping/"]')).toBeNull();
+    expect(find(".cal-week").textContent).toContain("already cooked");
   });
 });
 

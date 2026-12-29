@@ -3,7 +3,7 @@ import { isTextSize, isTheme } from "./appearance";
 import { cleanBody } from "./bodyGoals";
 import { cuisineName } from "./cuisines";
 import { cleanNote, isDateString } from "./daily";
-import { cleanDayRules } from "./dayRules";
+import { cleanCooking, cleanDayRules } from "./dayRules";
 import { DIETS } from "./diet";
 import { cleanDislike, MAX_DISLIKES } from "./dislikes";
 import { GOALS } from "./goals";
@@ -446,7 +446,19 @@ function cleanPlans(value: unknown): PlannedMeal[] {
       saved.servings > 0;
     if (!whole) return [];
     const { id, date, recipeId, title, servings } = saved as PlannedMeal;
-    return [{ id, date, recipeId, title, servings, ...(isMealTime(saved.meal) ? { meal: saved.meal } : {}) }];
+    return [
+      {
+        id,
+        date,
+        recipeId,
+        title,
+        servings,
+        ...(isMealTime(saved.meal) ? { meal: saved.meal } : {}),
+        // Optional: plans from before cooking for several days existed are each cooked by themselves.
+        ...(typeof saved.batch === "string" ? { batch: saved.batch } : {}),
+        ...(saved.cooked === true ? { cooked: true } : {}),
+      },
+    ];
   });
 }
 
@@ -454,11 +466,13 @@ function cleanPlans(value: unknown): PlannedMeal[] {
 function cleanSettings(value: unknown): Settings {
   const saved = (value ?? {}) as Partial<Record<keyof Settings, unknown>>;
   const dayRules = cleanDayRules(saved.dayRules);
+  const cooking = cleanCooking(saved.cooking);
   return {
     units: isUnitSystem(saved.units) ? saved.units : DEFAULT_UNIT_SYSTEM,
     theme: isTheme(saved.theme) ? saved.theme : "system",
     textSize: isTextSize(saved.textSize) ? saved.textSize : "normal",
     ...(dayRules ? { dayRules } : {}),
+    ...(cooking ? { cooking } : {}),
   };
 }
 

@@ -167,6 +167,10 @@ export interface PlannedMeal {
   servings: number;
   /** Breakfast, lunch, a snack or dinner; none means any time that day. */
   meal?: MealTime;
+  /** Shared by the meals cooked together in one pot, the earliest of them on the day it is cooked. */
+  batch?: string;
+  /** Set once the pot it comes from was cooked. */
+  cooked?: true;
 }
 
 export interface AppData {
@@ -190,8 +194,11 @@ export interface AppData {
   leftovers: Leftover[];
 }
 
-/** What one day of the week allows for dinner when a week is planned; anything left out is open. */
+/** What one day of the week is like when a week is planned; anything left out is open. */
 export interface DayRule {
+  /** Plan these too; without them only dinner is planned. */
+  breakfast?: true;
+  lunch?: true;
   /** Never plan a dinner on this day. */
   skip?: true;
   /** Only recipes whose step times add up to less than this. */
@@ -213,4 +220,6 @@ export interface Settings {
   textSize: TextSize;
   /** The person's usual week, set on the Calendar for "Plan my week for me". */
   dayRules?: DayRules;
+  /** How the person cooks for the week: how many days one pot lasts, and the servings of each meal. */
+  cooking?: { days?: number; servings?: number };
 }

@@ -108,6 +108,27 @@ export function isFullMeal(recipe: Recipe): boolean {
   return !courses.includes("soup-salad") && !kinds.includes("salad");
 }
 
+/** Breakfast dishes by name, for the person's own recipes, which no source has filed. */
+const BREAKFAST =
+  /\b(breakfast|brunch|oats?|oatmeal|porridge|granola|muesli|pancakes?|waffles?|omelett?es?|scrambled eggs?|frittatas?|smoothies?|muffins?|french toast|bagels?|chia pudding|yogh?urt (?:bowl|parfait))\b/i;
+
+/** Whether the recipe makes a breakfast: its source files it as one, or the person's own recipe is named like one. */
+export function isBreakfast(recipe: Recipe): boolean {
+  if (recipe.source === "own" || recipe.source === "imported") return BREAKFAST.test(recipe.title);
+  const courses = coursesOf(recipe);
+  return courses.includes("breakfast") && !courses.includes("dessert") && !courses.includes("sauce");
+}
+
+/** Dishes best eaten the day they're made, picked less when one pot is to last for days. */
+export function isBestFresh(recipe: Recipe): boolean {
+  const { kinds, protein } = dishTraits(recipe);
+  return (
+    kinds.includes("salad") ||
+    kinds.includes("tacos, wraps and sandwiches") ||
+    ["fish", "shellfish", "eggs"].includes(protein ?? "")
+  );
+}
+
 /** What two dishes share ("rice", "chicken"), empty when nothing. */
 export function sharedTraits(a: DishTraits, b: DishTraits): string[] {
   const kinds = a.kinds.filter((kind) => b.kinds.includes(kind));

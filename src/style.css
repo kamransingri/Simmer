@@ -2567,11 +2567,81 @@ a.toast-undo {
   font-size: var(--text-md);
 }
 
-/* The week "Plan my week for me" suggests: each night's day beside its dinner. */
-.week-preview .cal-week-day {
+/* The Calendar's ways on: planning the week, and shopping for it. */
+.week-links {
   display: grid;
-  grid-template-columns: 92px minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+.week-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-soft);
+}
+.week-link:hover {
+  background: var(--surface-2);
+}
+.week-link > span:first-child {
+  display: grid;
+  gap: var(--space-1);
+}
+.plan-more summary {
+  min-height: 36px;
+  padding: 6px var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.plan-more[open] {
+  display: grid;
+  gap: 6px;
+}
+
+/* "Plan my week": a panel for each day, its meals beside when they are eaten, and the buttons always in reach. */
+.week-plan {
+  max-width: 760px;
+}
+.week-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.week-summary p {
+  margin: 0;
+}
+.week-dates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.week-date h2 {
+  margin: 0;
+}
+.week-meal {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+}
+.week-meal + .week-meal {
+  border-top: 1px solid var(--hairline);
+}
+.week-when {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.7;
 }
 .week-night {
   display: grid;
@@ -2584,20 +2654,51 @@ a.toast-undo {
 .week-dinner {
   font-weight: 700;
 }
-.week-tools {
-  margin: var(--space-3) 0;
+.week-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
 }
-.week-panel {
-  margin-bottom: var(--space-3);
-  padding: var(--space-3);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
+.week-why summary {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+.week-total {
+  margin: 0;
+}
+.week-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  background: var(--bg);
+}
+@media (max-width: 860px) {
+  .week-foot {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+}
+.week-meals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+}
+.week-panel h2:not(:first-child) {
+  margin-top: var(--space-4);
 }
 .week-fields {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: var(--space-3);
   align-items: end;
+}
+.week-cooking {
+  grid-template-columns: minmax(0, 1fr) 80px;
 }
 .week-days,
 .week-buy {
@@ -2607,7 +2708,7 @@ a.toast-undo {
 }
 .week-day-row {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr);
+  grid-template-columns: 100px minmax(0, 1fr) auto;
   gap: var(--space-2);
   width: 100%;
   min-height: 44px;
@@ -2621,13 +2722,13 @@ a.toast-undo {
   cursor: pointer;
 }
 .week-day-fields {
-  padding: var(--space-2) 0 var(--space-3);
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  padding: var(--space-2) 0 var(--space-4);
 }
-.week-shopping {
-  margin-top: var(--space-4);
-}
-.week-shopping h4 {
-  margin: var(--space-3) 0 var(--space-1);
+.week-day-fields .week-fields {
+  width: 100%;
 }
 .week-buy {
   display: grid;

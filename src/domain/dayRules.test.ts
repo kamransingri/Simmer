@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanDayRules, dayRuleText, ruleFor, weekdayKey } from "./dayRules";
+import { cleanCooking, cleanDayRules, dayRuleText, ruleFor, weekdayKey } from "./dayRules";
 import { changeSettings, emptyData, loadData, persistData } from "./state";
 
 const storage = () => {
@@ -26,6 +26,15 @@ describe("settings for each day of the week", () => {
     expect(loadData(box).settings.dayRules).toEqual(dayRules);
   });
 
+  it("keeps how I cook after a reload, and nothing it doesn't know", () => {
+    const box = storage();
+    const cooking = { days: 3, servings: 2 };
+    persistData(box, changeSettings(emptyData(), { cooking }));
+    expect(loadData(box).settings.cooking).toEqual(cooking);
+    expect(cleanCooking({ days: 9, servings: "two" })).toBeUndefined();
+    expect(cleanCooking(undefined)).toBeUndefined();
+  });
+
   it("drops anything it doesn't know rather than planning by it", () => {
     expect(cleanDayRules({ "1": { maxMinutes: 7, food: "cake", servings: -2 }, "9": { skip: true } })).toBeUndefined();
     expect(cleanDayRules("Monday")).toBeUndefined();
@@ -33,9 +42,10 @@ describe("settings for each day of the week", () => {
 
   it("says each day in a few words", () => {
     expect(dayRuleText({ maxMinutes: 30, food: "vegetarian", servings: 4 })).toBe(
-      "Under 30 min · Vegetarian · 4 servings",
+      "Dinner · Under 30 min · Vegetarian · 4 servings",
     );
-    expect(dayRuleText({ skip: true, maxMinutes: 30 })).toBe("No dinner planned");
-    expect(dayRuleText(undefined)).toBe("Anything");
+    expect(dayRuleText({ skip: true })).toBe("Nothing planned");
+    expect(dayRuleText({ breakfast: true, lunch: true })).toBe("Breakfast, lunch and dinner");
+    expect(dayRuleText(undefined)).toBe("Dinner");
   });
 });

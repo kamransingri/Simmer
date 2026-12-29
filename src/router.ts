@@ -4,6 +4,8 @@ export type Route =
   | { name: "search" }
   | { name: "day" }
   | { name: "calendar"; date: string | null }
+  | { name: "plan"; start: string | null }
+  | { name: "plan-shopping"; start: string | null }
   | { name: "profile" }
   | { name: "settings" }
   | { name: "account" }
@@ -25,6 +27,10 @@ export function parseRoute(hash: string): Route {
       return { name: "day" };
     case "calendar":
       return { name: "calendar", date: arg || null };
+    case "plan":
+      return { name: "plan", start: arg || null };
+    case "plan-shopping":
+      return { name: "plan-shopping", start: arg || null };
     case "profile":
       return { name: "profile" };
     case "settings":

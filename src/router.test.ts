@@ -24,6 +24,12 @@ describe("routes", () => {
     expect(parseRoute("#/calendar/2026-11-14")).toEqual({ name: "calendar", date: "2026-11-14" });
   });
 
+  it("opens the week planner and what to buy for the week, each for a given week when the address names one", () => {
+    expect(parseRoute("#/plan")).toEqual({ name: "plan", start: null });
+    expect(parseRoute("#/plan/2026-11-14")).toEqual({ name: "plan", start: "2026-11-14" });
+    expect(parseRoute("#/plan-shopping/2026-11-14")).toEqual({ name: "plan-shopping", start: "2026-11-14" });
+  });
+
   it("opens Settings", () => {
     expect(parseRoute("#/settings")).toEqual({ name: "settings" });
   });

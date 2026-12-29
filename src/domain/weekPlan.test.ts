@@ -9,7 +9,7 @@ import {
   pickedRecipes,
   planWeek,
   refreshWeek,
-  swapDinner,
+  swapMeal,
   type WeekInput,
   type WeekOptions,
 } from "./weekPlan";
@@ -31,13 +31,13 @@ const input = (recipes: Recipe[], changes: Partial<AppData> = {}, servings = 1):
   servings,
 });
 const titles = (week: ReturnType<typeof planWeek>) =>
-  week.nights.flatMap((night) => (night.kind === "recipe" ? [night.recipe.title] : []));
+  week.meals.flatMap((meal) => (meal.kind === "recipe" ? [meal.recipe.title] : []));
 const profile = emptyData().profile;
 
 describe("Plan my week for me", () => {
   it("fills the next 7 days with seven different dinners", () => {
     const week = planWeek(input(eight));
-    expect(week.nights.map((night) => night.date).at(-1)).toBe("2027-01-03");
+    expect(week.meals.map((meal) => meal.date).at(-1)).toBe("2027-01-03");
     expect(new Set(titles(week)).size).toBe(7);
     expect(week.empty).toBe(0);
   });
@@ -47,14 +47,19 @@ describe("Plan my week for me", () => {
       { id: "p", date: "2026-12-29", recipeId: "Dinner 0", title: "Dinner 0", servings: 1, meal: "dinner" as const },
     ];
     const week = planWeek(input(eight, { plans }));
-    expect(week.nights[1]).toEqual({ kind: "taken", date: "2026-12-29", title: "Dinner 0" });
+    expect(week.meals[1]).toEqual({
+      kind: "taken",
+      date: "2026-12-29",
+      meal: "dinner",
+      title: "Dinner 0",
+    });
     expect(titles(week)).toHaveLength(6);
     expect(titles(week)).not.toContain("Dinner 0");
   });
 
   it("still fills a night that only has a breakfast planned", () => {
     const plans = [{ id: "p", date: today, recipeId: "x", title: "Oats", servings: 1, meal: "breakfast" as const }];
-    expect(planWeek(input(eight, { plans })).nights[0]?.kind).toBe("recipe");
+    expect(planWeek(input(eight, { plans })).meals[0]?.kind).toBe("recipe");
   });
 
   it("puts what the pantry has first, and says why", () => {
@@ -63,7 +68,7 @@ describe("Plan my week for me", () => {
         pantry: { items: [{ name: "egg" }, { name: "pasta" }], assumeBasics: true },
       }),
     );
-    expect(week.nights[0]).toMatchObject({ recipe: { title: "Egg pasta" }, why: "You have everything for it" });
+    expect(week.meals[0]).toMatchObject({ recipe: { title: "Egg pasta" }, why: "You have everything for it" });
   });
 
   it("doesn't count the same pantry food for two dinners", () => {
@@ -73,14 +78,14 @@ describe("Plan my week for me", () => {
     const week = planWeek(
       input(recipes, { pantry: { items: [{ name: "egg", qty: 2, unit: "" }], assumeBasics: true } }),
     );
-    const whys = week.nights.flatMap((night) => (night.kind === "recipe" ? [night.why] : []));
+    const whys = week.meals.flatMap((meal) => (meal.kind === "recipe" ? [meal.why] : []));
     expect(whys.filter((why) => why.includes("You have everything"))).toHaveLength(1);
   });
 
   it("prefers a dinner that suits the person's goals", () => {
     const eggs = makeRecipe("Eggs", [ingredient("egg", 6)], { id: "Eggs", servings: 1 }); // 38 g of protein
     const week = planWeek(input([...eight, eggs], { profile: { ...profile, goals: { protein: 100 } } }));
-    expect(week.nights[0]).toMatchObject({ recipe: { title: "Eggs" }, why: "38 g protein of your 100 g goal" });
+    expect(week.meals[0]).toMatchObject({ recipe: { title: "Eggs" }, why: "38 g protein of your 100 g goal" });
   });
 
   it("never picks a food the person doesn't like or is allergic to, in their own recipes too", () => {
@@ -92,7 +97,7 @@ describe("Plan my week for me", () => {
 
   it("names the ingredients it couldn't check for an allergy", () => {
     const week = planWeek(input([dinner("Odd", ["zorbleweed"])], { profile: { ...profile, allergies: ["eggs"] } }));
-    expect(week.nights[0]).toMatchObject({ unchecked: ["zorbleweed"] });
+    expect(week.meals[0]).toMatchObject({ unchecked: ["zorbleweed"] });
   });
 
   it("leaves out saved recipes not filed as a dinner by their source, and counts them", () => {
@@ -100,7 +105,7 @@ describe("Plan my week for me", () => {
     const bread = dinner("Bread", ["flour"], { source: "wikibooks" });
     const week = planWeek(input([cake, bread, dinner("Rice", ["rice"])]));
     expect(titles(week)).toEqual(["Rice"]);
-    expect(week).toMatchObject({ empty: 6, notDinners: 2 });
+    expect(week).toMatchObject({ empty: 6, notMeals: 2 });
   });
 
   it("puts leftovers that are still good on the first nights", () => {
@@ -115,14 +120,14 @@ describe("Plan my week for me", () => {
     };
     const old = { ...leftover, id: "o", title: "Old", made: "2026-12-20" };
     const week = planWeek(input(eight, { leftovers: [leftover, old] }));
-    expect(week.nights[0]).toMatchObject({ kind: "leftovers", title: "Dinner 1" });
-    expect(week.nights.filter((night) => night.kind === "leftovers")).toHaveLength(1);
+    expect(week.meals[0]).toMatchObject({ kind: "leftovers", title: "Dinner 1" });
+    expect(week.meals.filter((meal) => meal.kind === "leftovers")).toHaveLength(2); // one night for each serving
     expect(titles(week)).not.toContain("Dinner 1");
   });
 
   it("says when a recipe's servings aren't stated", () => {
     const week = planWeek(input([dinner("Stew", ["egg"], { servingsAssumed: true })]));
-    expect(week.nights[0]).toMatchObject({ servingsKnown: false });
+    expect(week.meals[0]).toMatchObject({ servingsKnown: false });
   });
 });
 
@@ -131,16 +136,16 @@ describe("swapping a dinner", () => {
     const start = input(eight);
     const week = planWeek(start);
     const seen = new Set<string>();
-    const next = present(swapDinner(start, week, "2026-12-29", seen));
+    const next = present(swapMeal(start, week, "2026-12-29 dinner", seen));
     expect(titles(next)[1]).not.toBe(titles(week)[1]);
     expect(titles(next).filter((_, index) => index !== 1)).toEqual(titles(week).filter((_, index) => index !== 1));
     // Only 8 recipes: the next swap goes round to the first one again.
-    expect(titles(present(swapDinner(start, next, "2026-12-29", seen)))).toEqual(titles(week));
+    expect(titles(present(swapMeal(start, next, "2026-12-29 dinner", seen)))).toEqual(titles(week));
   });
 
   it("has nothing to offer when no other recipe fits", () => {
     const start = input(eight.slice(0, 2));
-    expect(swapDinner(start, planWeek(start), today, new Set())).toBeNull();
+    expect(swapMeal(start, planWeek(start), `${today} dinner`, new Set())).toBeNull();
   });
 });
 
@@ -169,7 +174,7 @@ const withNew = (
   options: { ...DEFAULT_WEEK_OPTIONS, ...options },
 });
 const newOnes = (week: ReturnType<typeof planWeek>) =>
-  week.nights.filter((night) => night.kind === "recipe" && night.isNew).length;
+  week.meals.filter((meal) => meal.kind === "recipe" && meal.isNew).length;
 const fresh = Array.from({ length: 8 }, (_, index) => found(`New ${index}`, []));
 
 describe("new recipes in the week", () => {
@@ -261,7 +266,7 @@ describe("options for the week", () => {
 
 describe("the usual week", () => {
   const settings = (dayRules: AppData["settings"]["dayRules"]) => ({ settings: { ...emptyData().settings, dayRules } });
-  const on = (week: ReturnType<typeof planWeek>, date: string) => week.nights.find((night) => night.date === date);
+  const on = (week: ReturnType<typeof planWeek>, date: string) => week.meals.find((meal) => meal.date === date);
 
   it("keeps each day to its own time, food and servings", () => {
     const recipes = [
@@ -282,7 +287,7 @@ describe("the usual week", () => {
 
   it("plans nothing on a day without dinner, and doesn't call it empty", () => {
     const week = planWeek(input(eight, settings({ "5": { skip: true } })));
-    expect(on(week, "2027-01-01")).toEqual({ kind: "skipped", date: "2027-01-01" });
+    expect(on(week, "2027-01-01")).toEqual({ kind: "skipped", date: "2027-01-01", meal: "dinner" });
     expect(week.empty).toBe(0);
     expect(titles(week)).toHaveLength(6);
   });
@@ -294,5 +299,99 @@ describe("the usual week", () => {
       pickedRecipes(before),
     );
     expect(on(after, today)).toMatchObject({ recipe: { title: "Beef" } });
+  });
+});
+
+describe("cooking once and eating it for a few days", () => {
+  const kinds = (week: ReturnType<typeof planWeek>) => week.meals.map((meal) => meal.kind);
+
+  it("cooks for 2 days at a time, with enough servings for both", () => {
+    const week = planWeek({ ...input(eight, {}, 2), cookDays: 2 });
+    expect(kinds(week)).toEqual(["recipe", "again", "recipe", "again", "recipe", "again", "recipe"]);
+    expect(week.meals[0]).toMatchObject({ servings: 2, toCook: 4, days: [today, "2026-12-29"] });
+    expect(week.meals[1]).toMatchObject({ recipe: { title: titles(week)[0] }, cookedOn: today, servings: 2 });
+  });
+
+  it("never plans one pot for longer than it keeps in the fridge", () => {
+    const week = planWeek({ ...input(eight), cookDays: 7 });
+    expect(week.meals.map((meal) => (meal.kind === "recipe" ? meal.days.length : 0)).filter(Boolean)).toEqual([4, 3]);
+  });
+
+  it("gives a vegetarian day its own dish, and cooks the days around it together", () => {
+    const greens = dinner("Greens", ["kale"], { statedDiets: ["vegetarian"] });
+    const dayRules = { "2": { food: "vegetarian" as const } };
+    const changes = { settings: { ...emptyData().settings, dayRules } };
+    const week = planWeek({ ...input([...eight, greens], changes), cookDays: 3 });
+    expect(week.meals[1]).toMatchObject({ kind: "recipe", recipe: { title: "Greens" }, days: ["2026-12-29"] });
+    expect(week.meals[0]).toMatchObject({ days: [today, "2026-12-30"] });
+  });
+
+  it("prefers a recipe that says how many it serves, and one that keeps", () => {
+    const recipes = [
+      dinner("Unknown", ["egg"], { servingsAssumed: true }),
+      dinner("Crab salad", ["crab"]),
+      dinner("Bean stew", ["beans"]),
+    ];
+    const week = planWeek({ ...input(recipes), cookDays: 4 });
+    expect(titles(week)).toEqual(["Bean stew", "Crab salad"]);
+  });
+
+  it("swaps the dish for all of its days", () => {
+    const start = { ...input(eight), cookDays: 2 };
+    const week = planWeek(start);
+    const next = present(swapMeal(start, week, `${today} dinner`, new Set()));
+    expect(titles(next)[0]).not.toBe(titles(week)[0]);
+    expect(next.meals[1]).toMatchObject({ kind: "again", recipe: { title: titles(next)[0] } });
+    expect(titles(next).slice(1)).toEqual(titles(week).slice(1));
+  });
+});
+
+describe("breakfast and lunch", () => {
+  const withRules = (dayRules: AppData["settings"]["dayRules"]) => ({
+    settings: { ...emptyData().settings, dayRules },
+  });
+  const oats = dinner("Oatmeal", ["oats"]);
+
+  it("plans them only on the days that ask for them, a breakfast dish for breakfast", () => {
+    const week = planWeek(input([...eight, oats], withRules({ "1": { breakfast: true, lunch: true } })));
+    expect(week.meals.slice(0, 4).map((meal) => `${meal.date} ${meal.meal}`)).toEqual([
+      `${today} breakfast`,
+      `${today} lunch`,
+      `${today} dinner`,
+      "2026-12-29 dinner",
+    ]);
+    expect(week.meals[0]).toMatchObject({ recipe: { title: "Oatmeal" } });
+    expect(new Set(titles(week)).size).toBe(titles(week).length);
+  });
+
+  it("says a breakfast is missing rather than suggesting a dinner for it", () => {
+    const week = planWeek(input(eight, withRules({ "1": { breakfast: true } })));
+    expect(week.meals[0]).toMatchObject({ meal: "breakfast", kind: "empty" });
+  });
+
+  it("suggests new breakfasts the collections file as one, but not breakfast desserts", () => {
+    const collections = [
+      dinner("Porridge", ["oats", "milk", "salt"], { source: "wikibooks", courses: ["breakfast"] }),
+      dinner("Sweet buns", ["flour", "milk", "sugar"], { source: "wikibooks", courses: ["breakfast", "dessert"] }),
+    ];
+    const week = planWeek(
+      withNew([], collections, {}, withRules({ "1": { breakfast: true }, "2": { breakfast: true } })),
+    );
+    expect(titles(week)).toEqual(["Porridge"]);
+  });
+
+  it("doesn't plan a meal it is too late for today", () => {
+    const start = input([...eight, oats], withRules({ "1": { breakfast: true } }));
+    expect(planWeek({ ...start, past: ["breakfast"] }).meals[0]?.meal).toBe("dinner");
+  });
+
+  it("adds up the day's meals, and says when one can't be counted", () => {
+    const eggs = (title: string, extra: Partial<Recipe> = {}) =>
+      makeRecipe(title, [ingredient("egg", 2)], { id: title, servings: 1, ...extra });
+    const day = { "1": { breakfast: true as const, lunch: true as const } };
+    const recipes = [eggs("Omelette"), eggs("Egg pie"), eggs("Egg bake", { servingsAssumed: true })];
+    const week = planWeek(input(recipes, withRules(day)));
+    expect(week.totals).toMatchObject([{ date: today, counted: 2, meals: 3 }]);
+    expect(week.totals[0]?.protein).toBeCloseTo(25.2, 0);
   });
 });

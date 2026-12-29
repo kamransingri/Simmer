@@ -36,7 +36,9 @@ function calendar(overrides: Partial<CalendarView> = {}): CalendarView {
     filter: "",
     meal: "",
     servings: 1,
-    shopping: null,
+    adding: false,
+    planHref: "#/plan/2026-11-07",
+    needs: null,
     ...overrides,
   };
 }
@@ -87,26 +89,24 @@ describe("Calendar screen", () => {
     expect(html.match(/Nothing planned<\/p>/g)).toHaveLength(6);
   });
 
-  it("shows what the week's meals need and what is at home, with the ticked things one tap from the shopping list", () => {
-    const shopping = {
-      items: [{ name: "pasta", qty: 200, unit: "g" as const }, { name: "<b>basil</b>" }],
-      have: ["garlic"],
-      meals: 1,
-      wholeRecipes: ["Roast"],
-      skipped: [],
-      unticked: new Set(["pasta|g"]),
-      haveOpen: true,
-      onList: false,
-    };
-    const html = calendarPage(calendar({ mode: "week", week: week({ "2026-11-08": [soup] }), shopping }));
-    expect(html).toContain("1 of 3 at home");
-    expect(html).toContain("To buy (2)");
-    expect(html).toContain('data-key="pasta|g">');
-    expect(html).toContain("Add 1 item to my shopping list");
-    expect(html).toContain("<p>garlic</p>");
-    expect(html).toContain("Amounts for Roast are for the whole recipe");
-    expect(html).not.toContain("<b>basil</b>");
-    expect(calendarPage(calendar({ mode: "week", week: week({}) }))).not.toContain('data-action="shop-week"');
+  it("leads to planning the week and to shopping for it, each on a page of its own", () => {
+    const needs = { href: "#/plan-shopping/2026-11-07", have: 1, needed: 3 };
+    const html = calendarPage(calendar({ mode: "week", week: week({ "2026-11-08": [soup] }), needs }));
+    expect(html).toContain('href="#/plan/2026-11-07"');
+    expect(html).toContain('href="#/plan-shopping/2026-11-07"');
+    expect(html).toContain("1 of 3 ingredients at home");
+    const past = calendarPage(calendar({ mode: "week", week: week({}), planHref: null }));
+    expect(past).not.toContain("Plan my week for me");
+    expect(past).not.toContain("Shop for this week");
+  });
+
+  it("says which meals come from a pot cooked earlier, and offers to cook only the first", () => {
+    const first = { ...soup, pot: { madeEarlier: false, text: "cook 4 servings, enough through Mon" } };
+    const later = { ...soup, id: "plan-2", pot: { madeEarlier: true, text: "already cooked Sun" } };
+    const html = calendarPage(calendar({ mode: "week", week: week({ "2026-11-09": [later] }), plans: [first, later] }));
+    expect(html).toContain("cook 4 servings, enough through Mon");
+    expect(html).toContain('Tomato soup</a> <span class="muted">· already cooked Sun</span>');
+    expect(html.match(/data-action="plan-cook"/g)).toHaveLength(1);
   });
 
   it("names a later week by its dates and offers a way back to today", () => {
@@ -128,7 +128,7 @@ describe("Calendar screen", () => {
 
   it("lists the day tapped with its meals, each able to go to the phone's calendar or be removed", () => {
     const html = calendarPage(calendar());
-    expect(html).toContain("<h2>Sat, Nov 14</h2>");
+    expect(html).toContain("<h2>Meals for Sat, Nov 14</h2>");
     expect(html).toContain('<a href="#/recipe/own-soup">Tomato soup</a>');
     expect(html).toContain("Dinner · 2 servings");
     expect(html).toContain('data-action="plan-phone" data-plan-id="plan-1"');
@@ -139,9 +139,12 @@ describe("Calendar screen", () => {
   });
 
   it("lets a meal be planned for the day tapped: when, how many servings, and which saved recipe", () => {
-    const html = calendarPage(calendar({ meal: "lunch", plans: [] }));
-    expect(html).toContain("Nothing planned for this day yet.");
-    expect(html).toContain("Plan a meal for Sat, Nov 14");
+    const closed = calendarPage(calendar({ plans: [] }));
+    expect(closed).toContain("Nothing planned for this day yet.");
+    expect(closed).toContain("Add a meal for Sat, Nov 14</button>");
+    expect(closed).not.toContain('data-action="cal-plan"');
+    const html = calendarPage(calendar({ meal: "lunch", adding: true }));
+    expect(html).toContain("Add a meal for Sat, Nov 14</h3>");
     expect(html).toContain('<option value="lunch" selected>Lunch</option>');
     expect(html).toContain('data-action="cal-plan" data-recipe-id="own-soup"');
   });

@@ -3,7 +3,7 @@ import { formatCount } from "../domain/quickAdd";
 import type { MealTime } from "../domain/types";
 import { esc, header, pageHead } from "./common";
 import { emptyState } from "./emptyState";
-import { type WeekPreview, type WeekShopping, weekPreviewHtml, weekShoppingHtml } from "./weekPlan";
+import { haveBar } from "./weekPlan";
 
 /** A meal planned for a day, as the calendar and Today show it. */
 export interface PlanRow {
@@ -15,6 +15,8 @@ export interface PlanRow {
   servings: number;
   /** Whether the recipe is still saved, so it can be opened, cooked and counted. */
   recipeSaved: boolean;
+  /** For a meal from a pot that lasts a few days: whether it was cooked for an earlier one, and that in words. */
+  pot?: { madeEarlier: boolean; text: string };
 }
 
 export interface CalendarDay {
@@ -72,12 +74,12 @@ export interface CalendarView {
   /** The meal and servings the next recipe picked is planned for. */
   meal: MealTime | "";
   servings: number;
-  /** What the meals planned in the week shown need, from today on; null when none are planned. */
-  shopping: WeekShopping | null;
-  /** Whether the week shown has days ahead that can be planned. */
-  canPlanWeek?: boolean;
-  /** The week being suggested, shown in place of the calendar until it is accepted or cancelled. */
-  preview?: WeekPreview | null;
+  /** Whether the form to add a meal to the day is open. */
+  adding: boolean;
+  /** Where the week shown can be planned; null when it has no days ahead. */
+  planHref: string | null;
+  /** Where to see what the week's planned meals need, and how much of it is at home; null when none need cooking. */
+  needs: { href: string; have: number; needed: number } | null;
 }
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -90,20 +92,22 @@ export function planRowHtml(plan: PlanRow, options: { canEat: boolean; canCook: 
   const title = plan.recipeSaved
     ? `<a href="#/recipe/${encodeURIComponent(plan.recipeId)}">${esc(plan.title)}</a>`
     : esc(plan.title);
-  const when = [plan.mealLabel, servingsText(plan.servings)].filter(Boolean).join(" · ");
+  const when = [plan.mealLabel, servingsText(plan.servings), esc(plan.pot?.text ?? "")].filter(Boolean).join(" · ");
   const eat =
     options.canEat && plan.recipeSaved
       ? `<button type="button" class="btn sm primary" data-action="plan-eat" data-plan-id="${id}">I ate this</button>`
       : "";
   const cook =
-    options.canCook && plan.recipeSaved
+    options.canCook && plan.recipeSaved && !plan.pot?.madeEarlier
       ? `<button type="button" class="btn sm" data-action="plan-cook" data-plan-id="${id}">Start cooking</button>`
       : "";
   return `<li class="plan-row">
     <div class="plan-main"><b>${title}</b><small class="muted">${when}${plan.recipeSaved ? "" : " · no longer in My recipes"}</small></div>
     <div class="plan-actions">${eat}${cook}
-      <button type="button" class="btn sm" data-action="plan-phone" data-plan-id="${id}">Add to my phone's calendar</button>
-      <button type="button" class="icon-btn" data-action="plan-remove" data-plan-id="${id}" aria-label="Remove ${esc(plan.title)} from the plan">×</button>
+      <details class="plan-more"><summary aria-label="More for ${esc(plan.title)}">More</summary>
+        <button type="button" class="btn sm" data-action="plan-phone" data-plan-id="${id}">Add to my phone's calendar</button>
+        <button type="button" class="btn sm" data-action="plan-remove" data-plan-id="${id}">Remove from the plan</button>
+      </details>
     </div>
   </li>`;
 }
@@ -121,9 +125,7 @@ function stepper(label: string, unit: "week" | "month", atToday: boolean): strin
 function weekPanel(view: CalendarView): string {
   return `<section class="panel cal-month" aria-label="${esc(view.weekLabel)}">
         ${stepper(view.isThisWeek ? "Next 7 days" : view.weekLabel, "week", view.isThisWeek)}
-        ${view.canPlanWeek ? `<div class="shop-add"><button type="button" class="btn primary" data-action="week-plan">Plan my week for me</button></div>` : ""}
         ${weekListHtml(view)}
-        ${view.shopping ? weekShoppingHtml(view.shopping, true) : ""}
       </section>`;
 }
 
@@ -169,7 +171,8 @@ function weekListHtml(view: CalendarView): string {
             .map((plan) => {
               const title = esc(plan.title);
               const when = plan.mealLabel ? `<span class="muted">${plan.mealLabel} · </span>` : "";
-              return `<li>${when}${plan.recipeSaved ? `<a href="#/recipe/${encodeURIComponent(plan.recipeId)}">${title}</a>` : title}</li>`;
+              const pot = plan.pot?.madeEarlier ? ` <span class="muted">· ${esc(plan.pot.text)}</span>` : "";
+              return `<li>${when}${plan.recipeSaved ? `<a href="#/recipe/${encodeURIComponent(plan.recipeId)}">${title}</a>` : title}${pot}</li>`;
             })
             .join("")}</ul>`
         : day.leftovers.length
@@ -233,11 +236,15 @@ function addForm(view: CalendarView): string {
   }
   // With no saved recipe there is nothing to choose, so the form waits and the way to get one comes first.
   if (!view.savedCount) return `<div class="cal-add">${calendarRecipesHtml(view)}</div>`;
+  const day = dayInSentence(view);
+  if (!view.adding) {
+    return `<div class="cal-add"><button type="button" class="btn" data-action="cal-add">Add a meal for ${esc(day)}</button></div>`;
+  }
   const meals = [{ key: "", label: "Any time" }, ...MEAL_TIMES]
     .map(({ key, label }) => `<option value="${key}"${key === view.meal ? " selected" : ""}>${label}</option>`)
     .join("");
   return `<div class="cal-add">
-    <h3 class="cal-add-title">Plan a meal for ${esc(view.selectedLabel === "Today" ? "today" : view.selectedLabel)}</h3>
+    <h3 class="cal-add-title">Add a meal for ${esc(day)}</h3>
     <div class="cal-add-row">
       <label class="field"><span>Meal</span><select data-role="cal-meal">${meals}</select></label>
       <label class="field"><span>Servings</span><input type="number" min="0.1" max="50" step="any" value="${view.servings}" data-role="cal-servings"></label>
@@ -246,7 +253,22 @@ function addForm(view: CalendarView): string {
       <input type="search" data-role="cal-filter" value="${esc(view.filter)}" placeholder="Search your recipes" autocomplete="off"></label>
     ${calendarRecipesHtml(view)}
     <p class="note">Or open any recipe and tap "Plan it".</p>
+    <button type="button" class="btn" data-action="cal-add">Close</button>
   </div>`;
+}
+
+const dayInSentence = ({ selectedLabel: label }: CalendarView) =>
+  ["Today", "Tomorrow"].includes(label) ? label.toLowerCase() : label;
+
+/** The two ways on from the Calendar: having the week planned, and shopping for what is planned. */
+function weekLinks(view: CalendarView): string {
+  const plan = view.planHref
+    ? `<a class="week-link" href="${view.planHref}"><span><b>Plan my week for me</b><span class="muted">Get meal ideas for the empty days</span></span><span aria-hidden="true">›</span></a>`
+    : "";
+  const shop = view.needs
+    ? `<a class="week-link" href="${view.needs.href}"><span><b>Shop for this week</b>${haveBar(view.needs.have, view.needs.needed, `${view.needs.have} of ${view.needs.needed} ingredients at home`)}</span><span aria-hidden="true">›</span></a>`
+    : "";
+  return plan || shop ? `<div class="week-links">${plan}${shop}</div>` : "";
 }
 
 /**
@@ -259,10 +281,11 @@ export function calendarPage(view: CalendarView): string {
     : `<p class="muted">Nothing planned for this day yet.</p>`;
   return `${header("calendar")}<main class="page calendar">
     ${pageHead({ title: "Calendar", subtitle: "Plan meals ahead; Today reminds you on the day.", action: modeSwitch(view.mode) })}
+    ${view.mode === "week" ? weekLinks(view) : ""}
     <div class="cal-layout">
-      ${view.preview ? weekPreviewHtml(view.preview) : view.mode === "week" ? weekPanel(view) : monthPanel(view)}
+      ${view.mode === "week" ? weekPanel(view) : monthPanel(view)}
       <section class="panel cal-dayplan" id="cal-dayplan">
-        <h2>${esc(view.selectedLabel)}</h2>
+        <h2>Meals for ${esc(dayInSentence(view))}</h2>
         ${plans}
         ${addForm(view)}
       </section>
