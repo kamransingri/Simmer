@@ -6,6 +6,7 @@ export type Route =
   | { name: "calendar"; date: string | null }
   | { name: "profile" }
   | { name: "settings" }
+  | { name: "account" }
   | { name: "kitchen"; folderId: string | null }
   | { name: "pantry" }
   | { name: "shopping" }
@@ -28,6 +29,8 @@ export function parseRoute(hash: string): Route {
       return { name: "profile" };
     case "settings":
       return { name: "settings" };
+    case "account":
+      return { name: "account" };
     // "library" is the old name of My recipes, whose address is still #/kitchen.
     case "kitchen":
     case "library":

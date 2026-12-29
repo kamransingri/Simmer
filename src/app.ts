@@ -36,9 +36,22 @@ setUnitSystem(data.settings.units);
 applyAppearance(data.settings.theme, data.settings.textSize);
 export const getData = (): AppData => data;
 
-/** Saves a new version of the data. Tells the user if the browser would not keep it. */
+let onChange: (photos: boolean) => void = () => {};
+
+/** Runs `listener` after the person changes their data, or their photos (then it is given true). */
+export function setChangeListener(listener: (photos: boolean) => void): void {
+  onChange = listener;
+}
+
 /** Makes `next` the app's data and saves it. Returns false (after saying so) when the browser refused to save it. */
 export function commit(next: AppData): boolean {
+  const saved = adopt(next);
+  onChange(false);
+  return saved;
+}
+
+/** Like `commit`, for data that comes from the person's account: it isn't a change to send back there. */
+export function adopt(next: AppData): boolean {
   data = next;
   setSidebarFolders(data.folders);
   setShoppingCount(toBuyCount(data.shopping));
@@ -57,7 +70,7 @@ export const foundRecipes = new Map<string, Recipe>();
 
 // --- the person's own photos -------------------------------------------------
 
-/** The address of each photo the person added, by recipe id. The photos themselves stay in this browser. */
+/** The address of each photo the person added, by recipe id. The photos themselves are kept in this browser. */
 const userPhotos = new Map<string, string>();
 
 export const hasUserPhoto = (recipeId: string): boolean => userPhotos.has(recipeId);
@@ -86,9 +99,22 @@ function showPhoto(recipeId: string, photo: Blob): void {
 
 /** Keeps a photo for the recipe. False when the browser would not store it. */
 export async function setUserPhoto(recipeId: string, photo: Blob): Promise<boolean> {
+  if (!(await adoptPhoto(recipeId, photo))) return false;
+  onChange(true);
+  return true;
+}
+
+/** Like `setUserPhoto`, for a photo that comes from the person's account. */
+export async function adoptPhoto(recipeId: string, photo: Blob): Promise<boolean> {
   if (!(await savePhoto(recipeId, photo))) return false;
   showPhoto(recipeId, photo);
   return true;
+}
+
+/** Removes a photo that was removed from the person's account on another device. */
+export async function dropPhoto(recipeId: string): Promise<void> {
+  await deletePhoto(recipeId);
+  hideUserPhoto(recipeId);
 }
 
 /**
@@ -107,7 +133,7 @@ export function hideUserPhoto(recipeId: string): { restore: () => void; forget: 
     },
     forget() {
       if (!url || userPhotos.get(recipeId) === url) return; // shown again (undone), or there was none
-      void deletePhoto(recipeId);
+      void deletePhoto(recipeId).then(() => onChange(true));
       URL.revokeObjectURL(url);
     },
   };
@@ -154,6 +180,7 @@ export async function replaceAllPhotos(next: Map<string, Blob>): Promise<{ befor
     if (await savePhoto(id, photo)) showPhoto(id, photo);
     else kept = false;
   }
+  onChange(true);
   return { before, kept };
 }
 

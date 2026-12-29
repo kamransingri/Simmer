@@ -95,6 +95,8 @@ export function profilePage(
   install: InstallWay = "installed",
   /** The "Suggest goals for me" form while it is open. */
   goalHelper: BodyForm | null = null,
+  /** The button to the account screen ("Sign in", "Account"); empty when accounts aren't available. */
+  accountLabel = "",
 ): string {
   const diets = DIETS.map((diet) => choice("diet", diet.key, diet.label, profile.diets.includes(diet.key))).join("");
   const allergies = ALLERGENS.map((allergen) =>
@@ -105,7 +107,7 @@ export function profilePage(
       title: "My profile",
       subtitle:
         "Tell Simmer about yourself and search fits you: your diets apply, recipes with your allergens are hidden, and favorite cuisines come first. Saved on this device as you go.",
-      action: `<a class="btn" href="#/settings">Settings</a>`,
+      action: `${accountLabel ? `<a class="btn" href="#/account">${esc(accountLabel)}</a> ` : ""}<a class="btn" href="#/settings">Settings</a>`,
     })}
     <div class="profile-head">
       ${profilePicture(photoUrl, "avatar large")}

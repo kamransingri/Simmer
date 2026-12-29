@@ -33,7 +33,7 @@ export interface Profile {
   goals: Goals;
   /** Foods the person does not like, as typed and tidied ("mushrooms"); recipes using them are left out of search. */
   dislikes: string[];
-  /** Their body and aim, as last used to suggest goals; kept on this device only. */
+  /** Their body and aim, as last used to suggest goals. */
   body?: BodyStats;
 }
 
@@ -68,9 +68,9 @@ export interface Recipe {
   /** Diets the recipe's own source says it fits. The app still checks the ingredients before trusting it. */
   statedDiets?: Diet[];
   sourceUrl?: string;
-  /** The person's own stars for a saved recipe, a whole number from 1 to 5. Only on this device. */
+  /** The person's own stars for a saved recipe, a whole number from 1 to 5. */
   rating?: number;
-  /** The person's own private note on a saved recipe ("less salt next time"). Only on this device. */
+  /** The person's own private note on a saved recipe ("less salt next time"). */
   note?: string;
 }
 

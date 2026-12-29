@@ -506,13 +506,11 @@ const MIGRATIONS: ((stored: StoredData) => StoredData)[] = [
 
 export const DATA_VERSION = MIGRATIONS.length;
 
-/** Reads saved data, falling back to an empty library if it is missing or damaged. */
-export function loadData(storage: Pick<Storage, "getItem">): AppData {
+/** Reads saved data from its text, upgrading an older version. Null when it is missing or damaged. */
+export function readStored(raw: string): AppData | null {
   try {
-    const raw = storage.getItem(STORAGE_KEY);
-    if (!raw) return emptyData();
     let stored = JSON.parse(raw) as StoredData;
-    if (!Array.isArray(stored.recipes) || !Array.isArray(stored.folders)) return emptyData();
+    if (!Array.isArray(stored.recipes) || !Array.isArray(stored.folders)) return null;
     for (let version = typeof stored.version === "number" ? stored.version : 0; version < DATA_VERSION; version++) {
       stored = { ...(MIGRATIONS[version] as (stored: StoredData) => StoredData)(stored), version: version + 1 };
     }
@@ -537,6 +535,15 @@ export function loadData(storage: Pick<Storage, "getItem">): AppData {
       // Optional: saves from before leftovers existed start with none.
       leftovers: cleanLeftovers(stored.leftovers),
     };
+  } catch {
+    return null;
+  }
+}
+
+/** The data saved in this browser, or an empty library if it is missing or damaged. */
+export function loadData(storage: Pick<Storage, "getItem">): AppData {
+  try {
+    return readStored(storage.getItem(STORAGE_KEY) ?? "") ?? emptyData();
   } catch {
     return emptyData();
   }

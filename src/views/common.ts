@@ -147,6 +147,13 @@ export function profilePicture(url: string | null, className = "avatar"): string
  * the five places: For you, My recipes (with the person's folders), Pantry, Today and Me. On a wide screen they are a sidebar;
  * on a phone a bar along the bottom. `query` fills the search box; `folderId` marks the folder being looked at.
  */
+let accountLink = "";
+
+/** What the sidebar's link to the account says ("Sign in", "Account"); none when accounts aren't available. */
+export function setAccountLink(label: string): void {
+  accountLink = label;
+}
+
 export function header(
   active: NavItem,
   options: { query?: string; folderId?: string | null; shopping?: boolean } = {},
@@ -193,7 +200,7 @@ export function header(
       <li>${link("day", "#/day", `Today${plannedToday ? ` <span class="count" title="Meals planned for today">${plannedToday}</span>` : ""}`)}</li>
       <li>${link("calendar", "#/calendar", "Calendar")}</li>
       <li>${link("profile", "#/profile", "Me")}
-        <ul class="side-sub"><li><a href="#/settings" class="side-link sub">Settings</a></li></ul></li>
+        <ul class="side-sub">${accountLink ? `<li><a href="#/account" class="side-link sub">${accountLink}</a></li>` : ""}<li><a href="#/settings" class="side-link sub">Settings</a></li></ul></li>
     </ul>
   </nav>
   ${active === "cook" ? "" : cookingStripHtml()}

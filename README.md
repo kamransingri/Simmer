@@ -37,7 +37,7 @@ To open it on a phone on the same Wi-Fi, run `npm run dev -- --host` and open th
 
 - TypeScript and [Vite](https://vite.dev), with no UI framework
 - [Vitest](https://vitest.dev) and [happy-dom](https://github.com/capricorn86/happy-dom) for tests, [Biome](https://biomejs.dev) for formatting and lint
-- Browser storage for all personal data (local storage and IndexedDB); no server or accounts
+- Browser storage for all personal data (local storage and IndexedDB), and [Supabase](https://supabase.com) for optional accounts that keep it the same on every device ([docs/ACCOUNTS.md](docs/ACCOUNTS.md))
 - Hosted on [Netlify](https://www.netlify.com)
 
 Recipes come from [TheMealDB](https://www.themealdb.com) and the [Wikibooks Cookbook](https://en.wikibooks.org/wiki/Cookbook:Table_of_Contents). The Wikibooks recipes, in `public/wikibooks.json`, are shared under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and each one links to its original page. Photos come from TheMealDB and Wikimedia Commons, with their authors and licenses shown in the app. Nutrition comes from USDA food data, so the numbers are estimates.

@@ -1,10 +1,13 @@
 import "./style.css";
+import "./account.css";
 import "./dragToFolder";
 import "./cooking";
 import "./install";
+import { startAccount } from "./account";
 import { commit, getData, setRedraw } from "./app";
 import { withCatalogPhotos } from "./domain/state";
 import { foodSuggestions, withChosenFood } from "./domain/suggestions";
+import { accountController } from "./pages/account";
 import { calendarController } from "./pages/calendar";
 import { cookController } from "./pages/cook";
 import { dayController } from "./pages/day";
@@ -39,6 +42,7 @@ const controllers: PageController[] = [
   editorController,
   profileController,
   settingsController,
+  accountController,
   cookController,
   shoppingController,
 ];
@@ -200,6 +204,7 @@ setCollapsed(savedCollapsed());
 controllerFor(currentRoute()).enter?.(currentRoute());
 draw();
 startTipsIfNew(getData());
+void startAccount();
 
 // Wikibooks recipes saved before photos existed get their photo once the recipe collection has loaded.
 if (getData().recipes.some((recipe) => recipe.source === "wikibooks" && !recipe.imageUrl)) {

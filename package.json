@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "publish:cloudflare": "npm run build && npx wrangler@4 pages deploy",
     "test": "vitest run",
     "lint": "biome check",
     "format": "biome check --write",
@@ -21,5 +22,8 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.3",
     "vitest": "^5.0.3"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0"
   }
 }

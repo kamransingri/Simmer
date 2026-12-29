@@ -7,6 +7,8 @@ dist/
 .env.*
 # Netlify's link from this folder to the site (made by netlify deploy)
 .netlify/
+# Cloudflare's local files (made by wrangler)
+.wrangler/
 
 # Editor and system files
 .DS_Store

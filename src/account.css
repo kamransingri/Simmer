@@ -1,0 +1,40 @@
+/* The Account page. */
+.account-panel {
+  max-width: 460px;
+}
+.account-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.account-panel input {
+  width: 100%;
+}
+.account-panel > .btn,
+.account-panel form .btn {
+  width: 100%;
+  justify-content: center;
+}
+.account-panel #account-problem {
+  margin: 0;
+}
+.account-panel #account-problem:empty {
+  display: none;
+}
+.account-or {
+  margin: var(--space-3) 0;
+  text-align: center;
+}
+.account-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+}
+.account-links:empty {
+  display: none;
+}
+.account-links .link-btn {
+  min-height: 44px;
+}

@@ -31,31 +31,52 @@ function appearanceSection(settings: Settings): string {
     </section>`;
 }
 
+/** Whether the person is signed in to an account, or accounts aren't available on this copy of Simmer. */
+export type SettingsAccount = "in" | "out" | "none";
+
+function accountSection(account: SettingsAccount): string {
+  if (account === "none") return "";
+  return `<section class="panel"><h2>Account</h2>
+      <p class="muted">${account === "in" ? "You're signed in, so your recipes are the same on every device you sign in on." : "Sign in to have the same recipes on your phone and your laptop. It's optional."}</p>
+      <p><a class="btn" href="#/account">${account === "in" ? "Your account" : "Sign in or create an account"}</a></p>
+    </section>`;
+}
+
 /** "Your data": back up everything to a file, bring a backup back, or start fresh. */
-function dataSection(lastBackup: string | null): string {
+function dataSection(lastBackup: string | null, account: SettingsAccount): string {
+  const signedIn = account === "in";
+  const kept = signedIn
+    ? "Everything in Simmer is saved to your account and kept in this browser too."
+    : "Everything in Simmer is kept in this browser only.";
+  const everywhere = signedIn ? "on all your devices" : "on this device";
   return `<section class="panel" id="your-data"><h2>Your data</h2>
-      <p class="muted">Everything in Simmer is kept in this browser only. A backup is one file with all of it: recipes, folders, pantry, shopping list, meals logged, plans, profile, goals, settings and your photos. Keep it somewhere safe, or restore it on another phone or computer.</p>
+      <p class="muted">${kept} A backup is one file with all of it: recipes, folders, pantry, shopping list, meals logged, plans, profile, goals, settings and your photos. Keep it somewhere safe, or restore it on another phone or computer.</p>
       <p class="backup-when">${lastBackup ? `Last backup: <b>${esc(lastBackup)}</b>` : "<b>Not backed up yet</b> on this device."}</p>
       <div class="actions">
         <button type="button" class="btn primary" data-action="backup-download">Download a backup</button>
         <button type="button" class="btn" data-action="backup-restore">Restore from a backup</button>
         <input type="file" accept="application/json,.json" data-role="backup-file" hidden>
       </div>
-      <p class="note">Restoring replaces everything on this device with what's in the backup. You'll see what the backup holds first.</p>
+      <p class="note">Restoring replaces everything ${everywhere} with what's in the backup. You'll see what the backup holds first.</p>
       <div class="danger-zone">
         <button type="button" class="btn danger" data-action="data-delete">Delete all my data</button>
-        <p class="note">Clears everything on this device, for a fresh start or before lending it to someone.</p>
+        <p class="note">${signedIn ? "Clears everything in your account, on all your devices. To clear only this device, sign out instead." : "Clears everything on this device, for a fresh start or before lending it to someone."}</p>
       </div>
     </section>`;
 }
 
 /** The Settings page: choices that change how the app shows things, saved as soon as one is picked, and your data. */
-export function settingsPage(settings: Settings, lastBackup: string | null = null): string {
+export function settingsPage(
+  settings: Settings,
+  lastBackup: string | null = null,
+  account: SettingsAccount = "none",
+): string {
   const units = UNIT_SYSTEMS.map(({ key, label, detail }) =>
     choiceCard("setting-units", key, label, `${detail} · ${esc(example(key))}`, key === settings.units),
   ).join("");
   return `${header("profile")}<main class="page settings">
-    ${pageHead({ title: "Settings", subtitle: "Saved on this device as soon as you choose.", back: { href: "#/profile", label: "My profile" } })}
+    ${pageHead({ title: "Settings", subtitle: "Saved as soon as you choose.", back: { href: "#/profile", label: "My profile" } })}
+    ${accountSection(account)}
     ${appearanceSection(settings)}
     <section class="panel"><h2>Units</h2>
       <p class="muted">How amounts show in recipes (also when scaled and in cook mode), your pantry and your shopping list. What you type is kept as you typed it.</p>
@@ -65,6 +86,6 @@ export function settingsPage(settings: Settings, lastBackup: string | null = nul
       <p class="muted">The short tips from your first visit, on where to find recipes, Today and the Calendar.</p>
       <p><button type="button" class="btn" data-action="show-tips">Show tips again</button></p>
     </section>
-    ${dataSection(lastBackup)}
+    ${dataSection(lastBackup, account)}
   </main>`;
 }

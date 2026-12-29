@@ -1,3 +1,4 @@
+import { signedInUser } from "../account";
 import { allUserPhotos, commit, commitWithUndo, getData, render, replaceAllPhotos, toast } from "../app";
 import { confirmAction } from "../confirm";
 import { isTextSize, isTheme, TEXT_SIZES, THEMES } from "../domain/appearance";
@@ -7,6 +8,7 @@ import { changeSettings, emptyData } from "../domain/state";
 import type { AppData } from "../domain/types";
 import { isUnitSystem, UNIT_SYSTEMS } from "../domain/unitSystem";
 import { downloadFile } from "../download";
+import { accountsAvailable } from "../services/cloud";
 import { startTips } from "../tips";
 import { settingsPage } from "../views/settings";
 import type { PageController } from "./page";
@@ -59,6 +61,9 @@ async function replaceEverything(data: AppData, photos: Map<string, Blob>, messa
   render();
 }
 
+/** Where a change to all the data reaches: with an account, every device. */
+const everywhere = (): string => (signedInUser() ? "on all your devices" : "on this device");
+
 /** Reads the chosen backup, says what it holds and what it replaces, and restores it once confirmed. */
 async function restoreBackup(input: HTMLInputElement): Promise<void> {
   const file = input.files?.[0];
@@ -72,7 +77,7 @@ async function restoreBackup(input: HTMLInputElement): Promise<void> {
   const made = backup.savedAt ? describeDay(toDateString(new Date(backup.savedAt)), todayString()) : "";
   const sure = await confirmAction({
     title: "Restore this backup?",
-    text: `The backup${made ? ` from ${made}` : ""} has ${dataSummary(backup.data, backup.photos.length)}. It replaces everything on this device now: ${dataSummary(getData())}.`,
+    text: `The backup${made ? ` from ${made}` : ""} has ${dataSummary(backup.data, backup.photos.length)}. It replaces everything ${everywhere()} now: ${dataSummary(getData())}.`,
     confirmLabel: "Restore",
   });
   if (!sure) return;
@@ -85,16 +90,22 @@ async function restoreBackup(input: HTMLInputElement): Promise<void> {
 async function deleteEverything(): Promise<void> {
   const sure = await confirmAction({
     title: "Delete all your data?",
-    text: `This clears ${dataSummary(getData())} from this device, and your photos. Download a backup first if you might want it back.`,
+    text: `This clears ${dataSummary(getData())} ${signedInUser() ? "from your account and all your devices" : "from this device"}, and your photos. Download a backup first if you might want it back.`,
     confirmLabel: "Delete everything",
   });
-  if (sure) await replaceEverything(emptyData(), new Map(), "Everything was deleted from this device.");
+  if (sure)
+    await replaceEverything(
+      emptyData(),
+      new Map(),
+      `Everything was deleted ${signedInUser() ? "from your account" : "from this device"}.`,
+    );
 }
 
 /** The Settings page, at #/settings, reached from My profile. */
 export const settingsController: PageController = {
   handles: (route) => route.name === "settings",
-  render: () => settingsPage(getData().settings, lastBackup()),
+  render: () =>
+    settingsPage(getData().settings, lastBackup(), !accountsAvailable() ? "none" : signedInUser() ? "in" : "out"),
 
   action(name) {
     if (name === "backup-download") void downloadBackup();

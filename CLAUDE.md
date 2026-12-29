@@ -12,7 +12,7 @@ Simmer is for people who find recipes on random websites and want one good place
 
 - Web app, phone-friendly (it is used with a phone nearby while cooking) and used on a laptop. It installs to a phone's home screen (`public/manifest.webmanifest`, `public/sw.js`).
 - TypeScript and Vite, with no UI framework: each screen has a view that turns state into HTML. Vitest for tests, happy-dom for click-through tests, Biome for formatting and lint.
-- All data stays in the browser: recipes, folders, pantry, meal history and profile in local storage, with a version number; photos in IndexedDB. No server, no accounts.
+- All data is kept in the browser: recipes, folders, pantry, meal history and profile in local storage, with a version number; photos in IndexedDB. Accounts are optional: signed in, the same data is also kept in Supabase and synced between devices (`docs/ACCOUNTS.md`).
 - Nutrition comes from USDA food data bundled in `public/foods.json`. Recipes come from TheMealDB's free API and `public/wikibooks.json` (CC BY-SA 4.0).
 - Hosted on Netlify at https://mise-recipe-box.netlify.app, published from this computer.
 

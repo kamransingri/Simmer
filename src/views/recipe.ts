@@ -628,7 +628,7 @@ function noteBlock(view: RecipeViewData): string {
   const { note } = view.recipe;
   if (view.noteEditing) {
     return `<form class="note-form" data-form="recipe-note">
-      <label for="recipe-note-text">Your note, only on this device</label>
+      <label for="recipe-note-text">Your note, only for you</label>
       <textarea id="recipe-note-text" name="note" rows="3" maxlength="${MAX_NOTE_LENGTH}" placeholder="Less salt next time">${esc(note ?? "")}</textarea>
       <div class="note-form-buttons"><button class="btn primary" type="submit">Save note</button><button type="button" class="btn" data-action="cancel-note">Cancel</button></div>
     </form>`;

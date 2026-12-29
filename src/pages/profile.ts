@@ -1,3 +1,4 @@
+import { accountLabel } from "../account";
 import {
   commit,
   commitWithUndo,
@@ -83,7 +84,7 @@ function withGoal(profile: Profile, key: keyof Goals, goal: number | null): Prof
 
 export const profileController: PageController = {
   handles: (route) => route.name === "profile",
-  render: () => profilePage(getData().profile, profilePhotoUrl(), finder, installWay(), goalHelper),
+  render: () => profilePage(getData().profile, profilePhotoUrl(), finder, installWay(), goalHelper, accountLabel()),
 
   enter() {
     goalHelper = null;

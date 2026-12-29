@@ -6,6 +6,8 @@ export interface ConfirmOptions {
   text: string;
   /** The button that goes ahead, named for what it does: "Delete folder", never "OK". */
   confirmLabel: string;
+  /** Set when going ahead loses nothing: the button is then the usual colour, not red. */
+  safe?: boolean;
 }
 
 function button(label: string, className: string): HTMLButtonElement {
@@ -18,7 +20,7 @@ function button(label: string, className: string): HTMLButtonElement {
 
 /**
  * Asks before something that is hard to take back, in the app's own box instead of the browser's: the question, what
- * will happen, Cancel, and a red button named for the action. Answers true only when that button is pressed; Cancel,
+ * will happen, Cancel, and a button named for the action (red, unless it is safe). Answers true only when that button is pressed; Cancel,
  * Escape or a tap outside the box answer false. The keyboard starts on Cancel, the safe choice.
  */
 export function confirmAction(options: ConfirmOptions): Promise<boolean> {
@@ -39,7 +41,7 @@ export function confirmAction(options: ConfirmOptions): Promise<boolean> {
   text.textContent = options.text;
   const cancel = button("Cancel", "btn");
   cancel.autofocus = true;
-  const go = button(options.confirmLabel, "btn danger-solid");
+  const go = button(options.confirmLabel, options.safe ? "btn primary" : "btn danger-solid");
   const actions = document.createElement("div");
   actions.className = "confirm-actions";
   actions.append(cancel, go);

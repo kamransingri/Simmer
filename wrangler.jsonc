@@ -1,0 +1,8 @@
+// How Cloudflare Pages hosts Simmer: plain static files, no server code. The name is the address,
+// https://simmer-recipes.pages.dev. Publish with `npm run publish:cloudflare`.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "simmer-recipes",
+  "compatibility_date": "2026-12-01",
+  "pages_build_output_dir": "./dist"
+}
