@@ -26,12 +26,18 @@ async function freshFirst(request) {
   }
 }
 
+/**
+ * True for a web page. While a new version is being published, a host can answer a request for its code with the main
+ * page; kept as code, that would leave Simmer blank on this device.
+ */
+const isWebPage = (response) => (response.headers.get("content-type") ?? "").includes("text/html");
+
 async function keptFirst(request) {
   const cache = await caches.open(CACHE);
   const kept = await cache.match(request);
-  if (kept) return kept;
+  if (kept && !isWebPage(kept)) return kept;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  if (response.ok && !isWebPage(response)) cache.put(request, response.clone());
   return response;
 }
 
